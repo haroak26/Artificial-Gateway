@@ -1,0 +1,54 @@
+You are helping the user install Sleek Analytics (https://getsleek.io) — a lightweight, privacy-first analytics platform — into their project.
+
+## Step 1 — Get the site key
+Ask the user for their Sleek site key before doing anything else. Tell them:
+- If they already have an account: go to https://getsleek.io/dashboard → click their site → Settings → Installation. The site key is displayed there.
+- If they don't have an account yet: they can create one free at https://getsleek.io/sign-up.
+
+Wait for the user to provide the key before proceeding.
+
+## Step 2 — Detect the framework
+Look at the project files to determine which framework is being used:
+- Next.js App Router (has app/layout.tsx)
+- Next.js Pages Router (has pages/_app.tsx or pages/_document.tsx)
+- React / Vite (has public/index.html + src/main.tsx)
+- Vue.js (has src/App.vue)
+- Nuxt.js (has nuxt.config.ts)
+- SvelteKit (has src/routes/+layout.svelte)
+- Remix (has app/root.tsx)
+- Astro (has src/layouts/)
+- Gatsby (has gatsby-ssr.js or gatsby-browser.js)
+- Plain HTML (has index.html)
+- WordPress (has functions.php)
+
+## Step 3 — Install the tracking script
+Use the method appropriate for the detected framework:
+
+**Next.js App Router** — add to app/layout.tsx:
+import Script from 'next/script'
+// inside <body>:
+<Script src="https://getsleek.io/v1.js" data-site="SITE_KEY" strategy="afterInteractive" />
+
+**Next.js Pages Router** — add to pages/_app.tsx:
+import Script from 'next/script'
+<Script src="https://getsleek.io/v1.js" data-site="SITE_KEY" strategy="afterInteractive" />
+
+**Plain HTML / React / Vue / Astro / SvelteKit** — add to the main <head>:
+<script async src="https://getsleek.io/v1.js" data-site="SITE_KEY"></script>
+
+**Nuxt.js** — add to nuxt.config.ts app.head.script array.
+**SvelteKit** — add inside <svelte:head> in src/routes/+layout.svelte.
+**Remix** — add inside <head> in app/root.tsx.
+**WordPress** — add via wp_head hook in functions.php.
+
+Alternatively, the user can run: npx sleek-analytics init
+This CLI auto-detects the framework and injects the script automatically.
+
+## Step 4 — Confirm
+- Only modify the single shared layout/entry file.
+- Do not install any npm packages (unless the user chooses the npx route).
+- Do not change any other files.
+- After making the change, show the user which file was modified and display the diff.
+- Tell them to verify by visiting their site and checking https://getsleek.io/dashboard — data should appear within a few seconds.
+
+Full installation docs: https://getsleek.io/docs

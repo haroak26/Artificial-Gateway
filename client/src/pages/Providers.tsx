@@ -1,0 +1,198 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plug, Plus, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { TextInput } from "@/components/text-input";
+
+export default function Providers() {
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name: "", displayName: "", baseUrl: "", apiKey: "" });
+
+  const { data: providers = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/providers"],
+  });
+
+  const createProvider = useMutation({
+    mutationFn: async (data: typeof form) => {
+      const res = await fetch("/api/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to create provider");
+      return res.json();
+    },
+    onSuccess: () => {
+      setShowForm(false);
+      setForm({ name: "", displayName: "", baseUrl: "", apiKey: "" });
+      queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
+    },
+  });
+
+  const deleteProvider = useMutation({
+    mutationFn: async (id: number) => {
+      await fetch(`/api/providers/${id}`, { method: "DELETE", credentials: "include" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
+    },
+  });
+
+  const toggleProvider = useMutation({
+    mutationFn: async ({ id, isEnabled }: { id: number; isEnabled: boolean }) => {
+      const res = await fetch(`/api/providers/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ isEnabled }),
+      });
+      if (!res.ok) throw new Error("Failed to toggle provider");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
+    },
+  });
+
+  return (
+      <div className="max-w-3xl">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Providers</h1>
+            <p className="text-[13px] text-muted-foreground mt-1">
+              Configure upstream LLM providers.
+            </p>
+          </div>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="inline-flex items-center gap-1.5 h-9 rounded-lg bg-brand text-brand-foreground px-4 text-[13px] font-medium hover:opacity-90 transition-opacity"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Provider
+          </button>
+        </div>
+
+        {showForm && (
+          <div className="mb-6 rounded-xl border p-5">
+            <h3 className="text-[13px] font-semibold mb-4">New Provider</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[12px] font-medium text-muted-foreground mb-1 block">Name</label>
+                <TextInput
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="openai"
+                />
+              </div>
+              <div>
+                <label className="text-[12px] font-medium text-muted-foreground mb-1 block">Display Name</label>
+                <TextInput
+                  type="text"
+                  value={form.displayName}
+                  onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+                  placeholder="OpenAI"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="text-[12px] font-medium text-muted-foreground mb-1 block">Base URL</label>
+                <TextInput
+                  type="text"
+                  value={form.baseUrl}
+                  onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
+                  placeholder="https://api.openai.com/v1"
+                  className="font-mono"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="text-[12px] font-medium text-muted-foreground mb-1 block">API Key</label>
+                <TextInput
+                  type="password"
+                  value={form.apiKey}
+                  onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
+                  placeholder="sk-..."
+                  className="font-mono"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button
+                onClick={() => setShowForm(false)}
+                className="h-8 px-3 rounded-lg border text-[12px] hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => createProvider.mutate(form)}
+                disabled={!form.name || !form.baseUrl || !form.apiKey}
+                className="h-8 px-3 rounded-lg bg-brand text-brand-foreground text-[12px] font-medium disabled:opacity-50"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-xl border overflow-hidden">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b bg-muted/30">
+                <th className="text-left px-5 py-3 text-[12px] font-medium text-muted-foreground uppercase tracking-wider">Provider</th>
+                <th className="text-left px-5 py-3 text-[12px] font-medium text-muted-foreground uppercase tracking-wider">Base URL</th>
+                <th className="text-center px-5 py-3 text-[12px] font-medium text-muted-foreground uppercase tracking-wider">Enabled</th>
+                <th className="text-right px-5 py-3 text-[12px] font-medium text-muted-foreground uppercase tracking-wider"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {providers.map((p: any) => (
+                <tr key={p.id} className="hover:bg-muted/20 transition-colors">
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <Plug className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                      <div>
+                        <p className="text-[13px] font-medium">{p.displayName}</p>
+                        <code className="text-[11px] font-mono text-muted-foreground">{p.name}</code>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-4">
+                    <code className="text-[12px] font-mono text-muted-foreground">{p.baseUrl}</code>
+                  </td>
+                  <td className="px-5 py-4 text-center">
+                    <button
+                      onClick={() => toggleProvider.mutate({ id: p.id, isEnabled: !p.isEnabled })}
+                      className="inline-flex"
+                    >
+                      {p.isEnabled ? (
+                        <ToggleRight className="h-5 w-5 text-green-600" />
+                      ) : (
+                        <ToggleLeft className="h-5 w-5 text-muted-foreground" />
+                      )}
+                    </button>
+                  </td>
+                  <td className="px-5 py-4 text-right">
+                    <button
+                      onClick={() => {
+                        if (confirm("Delete this provider and all its models?")) {
+                          deleteProvider.mutate(p.id);
+                        }
+                      }}
+                      className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {providers.length === 0 && (
+            <div className="p-8 text-center text-muted-foreground">
+              <Plug className="h-8 w-8 mx-auto mb-3 opacity-30" />
+              <p className="text-[13px]">No providers configured yet.</p>
+            </div>
+          )}
+        </div>
+      </div>
+  );
+}
