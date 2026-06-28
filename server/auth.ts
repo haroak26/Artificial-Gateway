@@ -160,7 +160,7 @@ export function setupAuth() {
     done(null, (user as User).id);
   });
 
-  passport.deserializeUser(async (id: number, done) => {
+  passport.deserializeUser(async (id: string, done) => {
     try {
       const user = await storage.getUserById(id);
       done(null, user ?? false);

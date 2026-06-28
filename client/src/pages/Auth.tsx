@@ -6,18 +6,24 @@ export default function Auth() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
 
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get("mode") || "signup";
+  const isSignInMode = mode === "signin";
+
   if (user) {
     setLocation("/dashboard", { replace: true });
     return null;
   }
 
   return (
-    <div className="flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-lg">
+    <div className="w-full bg-background px-4">
+      <div className="mx-auto w-full max-w-sm">
         <div className="text-center mb-8">
-          <h1 className="text-lg font-semibold tracking-tight">Get started</h1>
+          <h1 className="text-lg font-semibold tracking-tight">
+            {isSignInMode ? "Sign in" : "Get started"}
+          </h1>
           <p className="text-[13px] text-muted-foreground mt-1">
-            Choose how you want to sign up or sign in
+            {isSignInMode ? "Sign in to your account" : "Create your account"}
           </p>
         </div>
 
@@ -39,29 +45,40 @@ export default function Auth() {
             <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
           </a>
 
-          <Link
-            href="/auth/login"
-            className="flex items-center gap-3 border border-border bg-card p-4 hover:bg-accent transition-colors"
-          >
-            <Mail className="h-5 w-5 shrink-0 text-muted-foreground" />
-            <div className="flex-1">
-              <div className="text-sm font-medium">Sign in with Email</div>
-              <div className="text-xs text-muted-foreground">Use your email and password to sign in</div>
-            </div>
-            <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
-          </Link>
+          {isSignInMode ? (
+            <Link
+              href="/auth/login"
+              className="flex items-center gap-3 border border-border bg-card p-4 hover:bg-accent transition-colors"
+            >
+              <Mail className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <div className="flex-1">
+                <div className="text-sm font-medium">Sign in with Email</div>
+                <div className="text-xs text-muted-foreground">Use your email and password to sign in</div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            </Link>
+          ) : (
+            <Link
+              href="/auth/register"
+              className="flex items-center gap-3 border border-border bg-card p-4 hover:bg-accent transition-colors"
+            >
+              <Mail className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <div className="flex-1">
+                <div className="text-sm font-medium">Sign up with Email</div>
+                <div className="text-xs text-muted-foreground">Create an account with your email</div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            </Link>
+          )}
 
-          <Link
-            href="/auth/register"
-            className="flex items-center gap-3 border border-border bg-card p-4 hover:bg-accent transition-colors"
-          >
-            <Mail className="h-5 w-5 shrink-0 text-muted-foreground" />
-            <div className="flex-1">
-              <div className="text-sm font-medium">Sign up with Email</div>
-              <div className="text-xs text-muted-foreground">Create an account with your email</div>
-            </div>
-            <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
-          </Link>
+          <div className="text-center pt-2">
+            <Link
+              href={isSignInMode ? "/auth?mode=signup" : "/auth?mode=signin"}
+              className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {isSignInMode ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowUpDown, Trophy, Zap, DollarSign, Layers, Gauge } from "lucide-react";
-import { models } from "@/data/models";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -19,46 +19,58 @@ import {
 } from "@/components/system";
 import { AdSlot } from "@/components/ad-slot";
 
+interface ApiModel {
+  id: number;
+  providerId: number;
+  providerName: string;
+  modelId: string;
+  displayName: string;
+  description: string;
+  contextLength: number;
+  pricingPrompt: number;
+  pricingCompletion: number;
+  isEnabled: boolean;
+  isFeatured: boolean;
+}
+
 interface LeaderboardEntry {
   rank: number;
   name: string;
   id: string;
   provider: string;
-  latency: "fast" | "medium" | "slow";
   inputPrice: number;
   outputPrice: number;
   contextWindow: number;
   score: number;
 }
 
-function computeScore(model: typeof models[0]): number {
-  const latencyScore = model.latency === "fast" ? 90 : model.latency === "medium" ? 60 : 30;
-  const priceScore = Math.max(0, 100 - model.inputPricePerMillion * 2.5);
-  const contextScore = Math.min(100, (model.contextWindow / 1000000) * 40);
-  return Math.round((latencyScore + priceScore + contextScore) / 3);
+function computeScore(model: ApiModel): number {
+  const priceScore = Math.max(0, 100 - model.pricingPrompt * 2.5);
+  const contextScore = Math.min(100, (model.contextLength / 1000000) * 40);
+  return Math.round((priceScore + contextScore) / 2);
 }
 
-type SortField = "rank" | "name" | "provider" | "latency" | "inputPrice" | "contextWindow" | "score";
-
-const latencyLabel = { fast: "Fast", medium: "Medium", slow: "Slow" };
-const latencySort = { fast: 0, medium: 1, slow: 2 };
+type SortField = "rank" | "name" | "provider" | "inputPrice" | "contextWindow" | "score";
 
 export default function Leaderboards() {
   const [sortField, setSortField] = useState<SortField>("score");
   const [sortAsc, setSortAsc] = useState(false);
 
+  const { data: allModels = [] } = useQuery<ApiModel[]>({
+    queryKey: ["/api/models"],
+  });
+
   const entries = useMemo(() => {
-    const available = models
-      .filter((m) => m.status !== "unavailable")
+    const available = allModels
+      .filter((m) => m.isEnabled)
       .map((m) => ({
         rank: 0,
-        name: m.name,
-        id: m.id,
-        provider: m.provider,
-        latency: m.latency,
-        inputPrice: m.inputPricePerMillion,
-        outputPrice: m.outputPricePerMillion,
-        contextWindow: m.contextWindow,
+        name: m.displayName,
+        id: m.modelId,
+        provider: m.providerName,
+        inputPrice: m.pricingPrompt,
+        outputPrice: m.pricingCompletion,
+        contextWindow: m.contextLength,
         score: computeScore(m),
       }));
 
@@ -75,9 +87,6 @@ export default function Leaderboards() {
         case "provider":
           cmp = a.provider.localeCompare(b.provider);
           break;
-        case "latency":
-          cmp = latencySort[a.latency] - latencySort[b.latency];
-          break;
         case "inputPrice":
           cmp = a.inputPrice - b.inputPrice;
           break;
@@ -89,7 +98,7 @@ export default function Leaderboards() {
     });
 
     return available.map((entry, i) => ({ ...entry, rank: i + 1 }));
-  }, [sortField, sortAsc]);
+  }, [allModels, sortField, sortAsc]);
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) {
@@ -137,7 +146,7 @@ export default function Leaderboards() {
           </span>
         }
         title="Leaderboards"
-        subtitle="Models ranked by composite score — balancing speed, cost, and context capacity."
+        subtitle="Models ranked by composite score — balancing cost and context capacity."
       />
 
       <AdSlot variant="banner" className="mx-6 mt-6 mb-4 md:mx-20" />
@@ -154,10 +163,6 @@ export default function Leaderboards() {
                     </SortableHead>
                     <SortableHead field="name">Model</SortableHead>
                     <SortableHead field="provider">Provider</SortableHead>
-                    <SortableHead field="latency">
-                      <Zap className="h-3 w-3" />
-                      Speed
-                    </SortableHead>
                     <SortableHead field="inputPrice">
                       <DollarSign className="h-3 w-3" />
                       Input Price
@@ -175,7 +180,7 @@ export default function Leaderboards() {
                 <TableBody>
                   {entries.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
+                      <TableCell colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
                         No models available.
                       </TableCell>
                     </TableRow>
@@ -195,20 +200,6 @@ export default function Leaderboards() {
                         </TableCell>
                         <TableCell>
                           <span className="text-sm text-muted-foreground">{entry.provider}</span>
-                        </TableCell>
-                        <TableCell>
-                          <Tag>
-                            <span
-                              className={`size-1.5 rounded-full ${
-                                entry.latency === "fast"
-                                  ? "bg-emerald-500"
-                                  : entry.latency === "medium"
-                                    ? "bg-amber-500"
-                                    : "bg-muted-foreground"
-                              }`}
-                            />
-                            {latencyLabel[entry.latency]}
-                          </Tag>
                         </TableCell>
                         <TableCell className="font-mono text-xs">
                           <div className="text-muted-foreground">
@@ -243,8 +234,7 @@ export default function Leaderboards() {
 
           <div className="mt-4 flex items-start justify-between gap-4">
             <p className="text-xs text-muted-foreground">
-              Score is a composite of latency, input price, and context window size.
-              Models marked as unavailable are excluded.
+              Score is a composite of input price and context window size.
             </p>
             <AdSlot variant="micro" className="shrink-0" />
           </div>

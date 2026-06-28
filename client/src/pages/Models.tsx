@@ -1,10 +1,16 @@
 import { useState, useMemo } from "react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { models } from "@/data/models";
 import { TextInput } from "@/components/text-input";
 import { Button } from "@/components/ui/button";
-import { Search, ArrowRight, BookOpen } from "lucide-react";
+import { Search, ArrowRight, BookOpen, Plug, ChevronDown } from "lucide-react";
+import {
+  Dropdown,
+  DropdownTrigger,
+  DropdownContent,
+  DropdownItem,
+} from "@/components/dropdown";
 import {
   Container,
   Section,
@@ -16,27 +22,50 @@ import {
   Dot,
 } from "@/components/system";
 
-const latencyTone = {
-  fast: "primary",
-  medium: "neutral",
-  slow: "muted",
-} as const;
+interface ApiModel {
+  id: number;
+  providerId: number;
+  providerName: string;
+  providerLogoUrl: string | null;
+  modelId: string;
+  displayName: string;
+  description: string;
+  contextLength: number;
+  pricingPrompt: number;
+  pricingCompletion: number;
+  isEnabled: boolean;
+  isFeatured: boolean;
+}
 
 export default function Models() {
   const [search, setSearch] = useState("");
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
 
-  const providers = Array.from(new Set(models.map((m) => m.provider)));
+  const { data: allModels = [], isLoading } = useQuery<ApiModel[]>({
+    queryKey: ["/api/models"],
+  });
+
+  const enabledModels = useMemo(() => allModels.filter((m) => m.isEnabled), [allModels]);
+
+  const providers = useMemo(() => {
+    const map = new Map<string, string | null>();
+    enabledModels.forEach((m) => {
+      if (!map.has(m.providerName)) {
+        map.set(m.providerName, m.providerLogoUrl);
+      }
+    });
+    return Array.from(map.entries()).map(([name, logoUrl]) => ({ name, logoUrl }));
+  }, [enabledModels]);
 
   const filteredModels = useMemo(() => {
-    return models.filter((m) => {
+    return enabledModels.filter((m) => {
       const matchesSearch =
-        m.name.toLowerCase().includes(search.toLowerCase()) ||
+        m.displayName.toLowerCase().includes(search.toLowerCase()) ||
         m.description.toLowerCase().includes(search.toLowerCase());
-      const matchesProvider = selectedProvider ? m.provider === selectedProvider : true;
+      const matchesProvider = selectedProvider ? m.providerName === selectedProvider : true;
       return matchesSearch && matchesProvider;
     });
-  }, [search, selectedProvider]);
+  }, [enabledModels, search, selectedProvider]);
 
   const container = {
     hidden: { opacity: 0 },
@@ -63,40 +92,71 @@ export default function Models() {
 
       <Section size="tight" className="pt-6">
         <Container>
-          <div className="mb-6 flex flex-col items-start gap-3 md:flex-row">
+          <div className="mb-6 flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between">
             <div className="relative w-full md:w-72 md:shrink-0">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <TextInput
                 placeholder="Search models…"
                 className="pl-8"
+                size="sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <div className="flex w-full gap-1 overflow-x-auto pb-0.5">
-              <Button
-                variant={selectedProvider === null ? "default" : "ghost"}
-                size="sm"
-                className="h-7 shrink-0 px-2.5"
-                onClick={() => setSelectedProvider(null)}
-              >
-                All
-              </Button>
-              {providers.map((provider) => (
-                <Button
-                  key={provider}
-                  variant={selectedProvider === provider ? "default" : "ghost"}
-                  size="sm"
-                  className="h-7 shrink-0 px-2.5"
-                  onClick={() => setSelectedProvider(provider)}
-                >
-                  {provider}
+            <Dropdown>
+              <DropdownTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9 shrink-0 gap-1.5">
+                  {selectedProvider ? (
+                    <>
+                      {providers.find(p => p.name === selectedProvider)?.logoUrl ? (
+                        <img
+                          src={providers.find(p => p.name === selectedProvider)!.logoUrl!}
+                          alt=""
+                          width={12}
+                          height={12}
+                          className="object-contain shrink-0"
+                        />
+                      ) : (
+                        <Plug className="h-3 w-3" />
+                      )}
+                      {selectedProvider}
+                    </>
+                  ) : (
+                    "All providers"
+                  )}
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </Button>
-              ))}
-            </div>
+              </DropdownTrigger>
+              <DropdownContent align="start" className="w-48">
+                <DropdownItem
+                  selected={selectedProvider === null}
+                  onClick={() => setSelectedProvider(null)}
+                >
+                  All providers
+                </DropdownItem>
+                {providers.map(({ name, logoUrl }) => (
+                  <DropdownItem
+                    key={name}
+                    selected={selectedProvider === name}
+                    onClick={() => setSelectedProvider(name)}
+                  >
+                    {logoUrl ? (
+                      <img src={logoUrl} alt="" width={14} height={14} className="object-contain shrink-0" />
+                    ) : (
+                      <Plug className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    )}
+                    {name}
+                  </DropdownItem>
+                ))}
+              </DropdownContent>
+            </Dropdown>
           </div>
 
-          {filteredModels.length === 0 ? (
+          {isLoading ? (
+            <Panel className="p-12 text-center">
+              <p className="text-sm text-muted-foreground">Loading models...</p>
+            </Panel>
+          ) : filteredModels.length === 0 ? (
             <Panel className="p-12 text-center">
               <BookOpen className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
               <p className="mb-3 text-sm text-muted-foreground">
@@ -123,45 +183,40 @@ export default function Models() {
             >
               {filteredModels.map((model) => (
                 <motion.div key={model.id} variants={item} className="h-full">
-                  <Panel interactive className={`group flex h-full flex-col ${model.status === "unavailable" ? "pointer-events-none opacity-50 grayscale" : ""}`}>
+                  <Panel interactive className="group flex h-full flex-col">
                     <PanelBody className="flex-1">
                       <div className="mb-3 flex items-start justify-between gap-2">
                         <div>
-                          <div className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-                            {model.provider}
+                          <div className="mb-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                            {model.providerLogoUrl && (
+                              <img src={model.providerLogoUrl} alt="" width={12} height={12} className="rounded object-contain shrink-0" />
+                            )}
+                            {model.providerName}
                           </div>
                           <h3 className="text-sm font-semibold">
-                            {model.name}
+                            {model.displayName}
                           </h3>
                         </div>
-                        <Tag variant="outline">{model.id}</Tag>
+                        <Tag variant="outline">{model.modelId}</Tag>
                       </div>
                       <p className="mb-4 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                         {model.description}
                       </p>
                       <div className="mb-3 flex items-center gap-2 font-mono text-xs text-muted-foreground">
                         <span>
-                          {(model.contextWindow / 1000).toFixed(0)}k ctx
+                          {(model.contextLength / 1000).toFixed(0)}k ctx
                         </span>
                         <span className="text-muted-foreground/40">/</span>
-                        <span>${model.inputPricePerMillion.toFixed(2)}/M in</span>
+                        <span>${model.pricingPrompt.toFixed(2)}/M in</span>
                       </div>
-                      <TagList>
-                        {model.capabilities.slice(0, 3).map((cap) => (
-                          <Tag key={cap}>{cap}</Tag>
-                        ))}
-                        {model.capabilities.length > 3 && (
-                          <Tag>+{model.capabilities.length - 3}</Tag>
-                        )}
-                      </TagList>
                     </PanelBody>
                     <div className="flex items-center justify-between border-t border-border px-5 py-3">
                       <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-                        <Dot tone={latencyTone[model.latency]} />
-                        {model.latency}
+                        <Dot tone="primary" />
+                        available
                       </div>
                       <Link
-                        href={`/models/${model.id}`}
+                        href={`/models/${model.modelId}`}
                         className="flex items-center gap-1 text-xs font-medium text-foreground transition-colors group-hover:text-primary"
                       >
                         Details

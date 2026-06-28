@@ -1,10 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SafeUser } from "@shared/schema";
+import { apiUrl } from "@/lib/utils";
 
 export type AppUser = SafeUser & { hasPassword?: boolean };
 
 async function fetchUser(): Promise<AppUser | null> {
-  const res = await fetch("/api/me", { credentials: "include" });
+  const res = await fetch(apiUrl("/api/me"), { credentials: "include" });
   if (res.status === 401) return null;
   if (!res.ok) throw new Error("Failed to fetch user");
   return res.json();
@@ -27,7 +28,7 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: { username: string; password: string }) => {
-      const res = await fetch("/api/login", {
+      const res = await fetch(apiUrl("/api/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -51,7 +52,7 @@ export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: { username: string; email: string; password: string; displayName?: string }) => {
-      const res = await fetch("/api/register", {
+      const res = await fetch(apiUrl("/api/register"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -75,7 +76,7 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const res = await fetch("/api/logout", {
+      const res = await fetch(apiUrl("/api/logout"), {
         method: "POST",
         credentials: "include",
       });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { TextInput } from "@/components/text-input";
+import { apiUrl } from "@/lib/utils";
 
 export default function ResetPassword() {
   const params = new URLSearchParams(window.location.search);
@@ -12,7 +13,7 @@ export default function ResetPassword() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/reset-password", {
+      const res = await fetch(apiUrl("/api/reset-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),
@@ -28,8 +29,8 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-lg">
+    <div className="w-full bg-background px-4">
+      <div className="mx-auto w-full max-w-sm">
         <div className="text-center mb-8">
           <h1 className="text-lg font-semibold tracking-tight">Set new password</h1>
         </div>
@@ -49,7 +50,7 @@ export default function ResetPassword() {
               minLength={8}
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
-            <button type="submit" className="w-full h-10 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium">Reset password</button>
+            <button type="submit" className="w-full h-11 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium">Reset password</button>
           </form>
         )}
       </div>

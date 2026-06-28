@@ -21,7 +21,6 @@ import Analytics from "@/pages/Analytics";
 import Usage from "@/pages/Usage";
 import UsageLogs from "@/pages/UsageLogs";
 import Tracking from "@/pages/Tracking";
-import Keys from "@/pages/Keys";
 import Team from "@/pages/Team";
 import Billing from "@/pages/Billing";
 import Settings from "@/pages/Settings";
@@ -31,7 +30,10 @@ import ModelsPage from "@/pages/Models";
 import ModelDetail from "@/pages/ModelDetail";
 import ProvidersPage from "@/pages/Providers";
 import GatewayHealth from "@/pages/GatewayHealth";
+import Cache from "@/pages/Cache";
 import Leaderboards from "@/pages/Leaderboards";
+import ModelAnalysis from "@/pages/ModelAnalysis";
+import Benchmarks from "@/pages/Benchmarks";
 import Pricing from "@/pages/Pricing";
 import Account from "@/pages/Account";
 import Docs from "@/pages/Docs";
@@ -109,6 +111,12 @@ function Router() {
       <Route path="/data/leaderboards">
         {() => <AppLayoutRoute component={Leaderboards} />}
       </Route>
+      <Route path="/data/model-analysis">
+        {() => <AppLayoutRoute component={ModelAnalysis} />}
+      </Route>
+      <Route path="/data/benchmarks">
+        {() => <AppLayoutRoute component={Benchmarks} />}
+      </Route>
 
       {/* Protected routes - workspace pages with sidebar */}
       <Route path="/dashboard">
@@ -129,9 +137,6 @@ function Router() {
       <Route path="/tracking">
         {() => <ProtectedWorkspaceLayoutRoute component={Tracking} />}
       </Route>
-      <Route path="/keys">
-        {() => <ProtectedWorkspaceLayoutRoute component={Keys} />}
-      </Route>
       <Route path="/team">
         {() => <ProtectedWorkspaceLayoutRoute component={Team} />}
       </Route>
@@ -146,6 +151,9 @@ function Router() {
       </Route>
       <Route path="/gateway/health">
         {() => <ProtectedWorkspaceLayoutRoute component={GatewayHealth} />}
+      </Route>
+      <Route path="/cache">
+        {() => <ProtectedWorkspaceLayoutRoute component={Cache} />}
       </Route>
       <Route path="/account">
         {() => <ProtectedWorkspaceLayoutRoute component={Account} />}

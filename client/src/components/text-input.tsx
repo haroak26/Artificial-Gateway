@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-type TextInputSize = "normal" | "small";
+type TextInputSize = "regular" | "sm";
 
 const baseClasses =
   "w-full rounded-lg border border-[hsl(0_0%_90%)] bg-background text-sm text-foreground placeholder:text-muted-foreground transition-colors outline-none " +
@@ -9,8 +9,8 @@ const baseClasses =
   "disabled:opacity-50 disabled:cursor-not-allowed";
 
 const inputSizeClasses: Record<TextInputSize, string> = {
-  normal: "h-9 px-3",
-  small: "h-8 px-3 text-xs",
+  regular: "h-11 px-4",
+  sm: "h-9 px-3 text-xs",
 };
 
 export interface TextInputProps
@@ -19,7 +19,7 @@ export interface TextInputProps
 }
 
 export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
-  ({ className, size = "normal", type = "text", ...props }, ref) => {
+  ({ className, size = "regular", type = "text", ...props }, ref) => {
     return (
       <input
         ref={ref}
@@ -33,16 +33,19 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
 TextInput.displayName = "TextInput";
 
 export interface TextareaProps
-  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {}
+  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  size?: TextInputSize;
+}
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, ...props }, ref) => {
+  ({ className, size = "regular", ...props }, ref) => {
     return (
       <textarea
         ref={ref}
         className={cn(
           baseClasses,
-          "min-h-[80px] resize-y px-3.5 py-2.5 leading-relaxed",
+          inputSizeClasses[size],
+          "min-h-[80px] resize-y py-2.5 leading-relaxed",
           className,
         )}
         {...props}

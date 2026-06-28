@@ -84,7 +84,7 @@ export async function verifyBrevoSenderConfig(): Promise<void> {
           `[brevo] FIX: In your Brevo dashboard add and verify a domain you own\n` +
           `[brevo] (e.g. getstatfolio.com), publish the SPF + DKIM DNS records Brevo\n` +
           `[brevo] gives you, then set BREVO_SENDER_EMAIL=noreply@getstatfolio.com\n` +
-          `[brevo] (or similar) and BREVO_SENDER_NAME=Statfolio.\n` +
+           `[brevo] (or similar) and BREVO_SENDER_NAME=Artificial Gateway.\n` +
           `[brevo] ============================================================\n`,
       );
       return;
@@ -283,16 +283,14 @@ function wrapHtml(body: string): string {
         <table cellpadding="0" cellspacing="0" role="presentation">
           <tr>
             <td style="width:36px;height:36px;border-radius:12px;background:#ffffff;border:1px solid #dbeafe;vertical-align:middle;text-align:center;overflow:hidden">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M2 20 L6 15.5 L10 11.5 L14.5 8 L20 4.5 L20 22 L2 22 Z" fill="#0F172A" fill-opacity="0.12" />
-                <path d="M2 20 L6 15.5 L10 11.5 L14.5 8 L20 4.5" stroke="#0079F2" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="20" cy="4.5" r="2.5" fill="#0079F2" />
-                <line x1="2" y1="22" x2="22" y2="22" stroke="#0079F2" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.18" />
+              <svg width="28" height="28" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path fill="#0079F2" fill-opacity="0.1" stroke="#0079F2" stroke-width="16" stroke-linejoin="round" d="M 651,384 C 647,383 643,383 639,385 C 600,405 564,429 531,457 C 478,502 439,556 412,619 C 408,628 404,638 402,648 C 399,659 390,664 380,662 L 653,662 L 653,355 Z"/>
+                <path fill="#0079F2" d="M490.544,421.526 C521.405,396.689 554.015,375.145 588.799,356.944 C595.544,353.414 600.973,349.826 603.953,341.774 C608.829,328.597 624.221,321.690 637.648,324.741 C651.780,327.952 661.416,340.238 661.294,354.888 C661.176,369.129 650.897,382.183 637.241,384.917 C631.835,386.000 626.234,385.925 620.935,384.092 C616.667,382.616 612.916,383.219 608.955,385.203 C569.876,404.771 533.943,429.108 500.722,457.379 C448.479,501.837 408.851,555.741 381.644,618.733 C377.548,628.215 374.114,637.936 371.576,647.973 C368.888,658.603 360.049,664.346 350.358,661.968 C340.923,659.653 335.853,650.100 338.444,639.416 C343.706,617.719 353.143,597.697 363.266,577.969 C386.716,532.264 416.603,491.208 452.866,454.842 C464.629,443.046 477.106,431.996 490.544,421.526 Z"/>
               </svg>
             </td>
             <td style="padding-left:12px;vertical-align:middle">
-              <div style="font-size:18px;font-weight:800;letter-spacing:-0.03em;color:#0f172a">Statfolio</div>
-              <div style="font-size:12px;color:#64748b;margin-top:2px">Privacy-first analytics for founders</div>
+              <div style="font-size:18px;font-weight:800;letter-spacing:-0.03em;color:#0f172a">Artificial Gateway</div>
+              <div style="font-size:12px;color:#64748b;margin-top:2px">Unified LLM API Gateway</div>
             </td>
           </tr>
         </table>
@@ -301,8 +299,8 @@ function wrapHtml(body: string): string {
         ${body}
       </td></tr>
       <tr><td style="padding:16px 32px 28px;border-top:1px solid #e2e8f0;background:#ffffff">
-        <p style="margin:0;color:#64748b;font-size:12px;line-height:1.6">You received this email because you have a Statfolio account.<br>
-        <a href="https://getstatfolio.com/account" style="color:#0079F2;text-decoration:none">Manage email preferences</a> · <a href="https://getstatfolio.com" style="color:#0079F2;text-decoration:none">getstatfolio.com</a></p>
+        <p style="margin:0;color:#64748b;font-size:12px;line-height:1.6">You received this email because you have an Artificial Gateway account.<br>
+        <a href="https://artificial-gateway.com/account" style="color:#0079F2;text-decoration:none">Manage email preferences</a> · <a href="https://artificial-gateway.com" style="color:#0079F2;text-decoration:none">artificial-gateway.com</a></p>
       </td></tr>
     </table>
   </td></tr>
@@ -339,59 +337,60 @@ function highlight(label: string, value: string): string {
 export async function sendWelcomeEmail(to: string, displayName: string): Promise<void> {
   const name = displayName || "there";
   const html = wrapHtml(`
-    ${h1(`Welcome to Statfolio, ${name}! 🎉`)}
-    ${p("You're all set up. Statfolio gives you real-time, privacy-first analytics so you know exactly what's driving growth on your site.")}
+    ${h1(`Welcome to Artificial Gateway, ${name}! 🎉`)}
+    ${p("You're all set up. Artificial Gateway gives you a unified API to access leading LLMs through a single OpenAI-compatible endpoint.")}
     ${p("Here's what to do next:")}
     <ol style="color:#6b7280;font-size:14px;line-height:2;padding-left:20px;margin:0 0 20px">
-      <li>Add your website domain in the dashboard</li>
-      <li>Install the tracking snippet on your site</li>
-      <li>Watch live visitors arrive in real time</li>
+    <li>Create a workspace in the dashboard</li>
+    <li>Add your API keys for the providers you use</li>
+    <li>Start making requests through the OpenAI-compatible endpoint</li>
     </ol>
-    ${btn("https://getstatfolio.com/dashboard", "Go to your dashboard")}
+    ${btn("https://artificial-gateway.com/dashboard", "Go to your dashboard")}
     ${divider()}
     ${p("If you have any questions, just reply to this email — we read every one.")}
   `);
-  const text = `Welcome to Statfolio, ${name}!\n\nYou're all set. Head to your dashboard to add your site and install the tracking snippet.\n\nhttps://getstatfolio.com/dashboard\n\nIf you need help, just reply to this email.\n\n— The Statfolio team`;
-  await sendTransactionalEmail(to, `Welcome to Statfolio, ${name}!`, html, text);
+  const text = `Welcome to Artificial Gateway, ${name}!\n\nYou're all set. Head to your dashboard to create a workspace and add your API keys.\n\nhttps://artificial-gateway.com/dashboard\n\nIf you need help, just reply to this email.\n\n— The Artificial Gateway team`;
+  await sendTransactionalEmail(to, `Welcome to Artificial Gateway, ${name}!`, html, text);
 }
 
 export async function sendVerificationEmailBrevo(to: string, token: string, baseUrl: string): Promise<void> {
   const link = `${baseUrl}/api/me/verify-email?token=${token}`;
   const { html, text } = buildVerificationTemplate(link);
-  await sendTransactionalEmail(to, "Verify your Statfolio email address", html, text);
+  await sendTransactionalEmail(to, "Verify your email address", html, text);
 }
 
 export async function sendPasswordResetEmailBrevo(to: string, token: string, baseUrl: string): Promise<void> {
   const link = `${baseUrl}/auth/reset-password?token=${token}`;
   const { html, text } = buildPasswordResetTemplate(link);
-  await sendTransactionalEmail(to, "Reset your Statfolio password", html, text);
+  await sendTransactionalEmail(to, "Reset your password", html, text);
 }
 
 export async function sendEmailChangeVerificationBrevo(to: string, token: string, baseUrl: string): Promise<void> {
   const link = `${baseUrl}/api/me/verify-email-change?token=${token}`;
   const { html, text } = buildEmailChangeTemplate(link);
-  await sendTransactionalEmail(to, "Confirm your new Statfolio email address", html, text);
+  await sendTransactionalEmail(to, "Confirm your new email address", html, text);
 }
 
 
 export async function sendTwoFactorEmailBrevo(to: string, code: string, challengeId: string, token: string, baseUrl: string): Promise<void> {
   const link = `${baseUrl}/api/login/verify-link?challengeId=${encodeURIComponent(challengeId)}&token=${encodeURIComponent(token)}`;
   const { html, text } = buildTwoFactorTemplate(link, code);
-  await sendTransactionalEmail(to, "Your Statfolio verification code", html, text);
+  await sendTransactionalEmail(to, "Your verification code", html, text);
 }
+
 export async function sendAccountDeletedEmail(to: string, displayName: string): Promise<void> {
   const name = displayName || "there";
   const html = wrapHtml(`
     ${h1("Your account has been deleted")}
-    ${p(`Hi ${name}, your Statfolio account and all associated data have been permanently deleted as requested.`)}
-    ${p("Your analytics data, workspaces, and integrations have been removed from our systems.")}
+    ${p(`Hi ${name}, your account and all associated data have been permanently deleted as requested.`)}
+    ${p("Your workspaces and API keys have been removed from our systems.")}
     ${divider()}
     ${p("If this was a mistake or you ever want to come back, you're always welcome to create a new account.")}
-    ${btn("https://getstatfolio.com", "Create a new account")}
-    <p style="color:#9ca3af;font-size:12px;margin-top:16px">If you didn't request this deletion, contact us immediately at support@getstatfolio.com.</p>
+    ${btn("https://artificial-gateway.com", "Create a new account")}
+    <p style="color:#9ca3af;font-size:12px;margin-top:16px">If you didn't request this deletion, contact us immediately at support@artificial-gateway.com.</p>
   `);
-  const text = `Hi ${name},\n\nYour Statfolio account has been permanently deleted.\n\nIf this was a mistake, contact us at support@getstatfolio.com.\n\n— The Statfolio team`;
-  await sendTransactionalEmail(to, "Your Statfolio account has been deleted", html, text);
+  const text = `Hi ${name},\n\nYour account has been permanently deleted.\n\nIf this was a mistake, contact us at support@artificial-gateway.com.\n\n— The Artificial Gateway team`;
+  await sendTransactionalEmail(to, "Your account has been deleted", html, text);
 }
 
 export async function sendSubscriptionStartedEmail(to: string, displayName: string, plan: string): Promise<void> {
@@ -399,29 +398,29 @@ export async function sendSubscriptionStartedEmail(to: string, displayName: stri
   const planLabel = plan.charAt(0).toUpperCase() + plan.slice(1);
   const html = wrapHtml(`
     ${h1(`You're now on the ${planLabel} plan 🚀`)}
-    ${p(`Hi ${name}, thank you for subscribing! Your Statfolio ${planLabel} plan is now active.`)}
+    ${p(`Hi ${name}, thank you for subscribing! Your ${planLabel} plan is now active.`)}
     ${highlight("Your plan", planLabel)}
     ${p("You now have access to all the features included in your plan. Head to your dashboard to explore.")}
-    ${btn("https://getstatfolio.com/dashboard", "Go to dashboard")}
+    ${btn("https://artificial-gateway.com/dashboard", "Go to dashboard")}
     ${divider()}
     ${p("To manage your subscription, invoices, or payment method, visit the billing portal from your account settings.")}
   `);
-  const text = `Hi ${name},\n\nThank you for subscribing to the Statfolio ${planLabel} plan!\n\nGo to your dashboard: https://getstatfolio.com/dashboard\n\n— The Statfolio team`;
-  await sendTransactionalEmail(to, `Welcome to Statfolio ${planLabel}!`, html, text);
+  const text = `Hi ${name},\n\nThank you for subscribing to the ${planLabel} plan!\n\nGo to your dashboard: https://artificial-gateway.com/dashboard\n\n— The Artificial Gateway team`;
+  await sendTransactionalEmail(to, `Welcome to ${planLabel}!`, html, text);
 }
 
 export async function sendSubscriptionEndingEmail(to: string, displayName: string, endDate: string): Promise<void> {
   const name = displayName || "there";
   const html = wrapHtml(`
     ${h1("Your subscription is ending")}
-    ${p(`Hi ${name}, we wanted to let you know your Statfolio subscription will end on <strong>${endDate}</strong>.`)}
+    ${p(`Hi ${name}, we wanted to let you know your subscription will end on <strong>${endDate}</strong>.`)}
     ${p("After that date your account will move to the free plan. Your data will be preserved — you just won't have access to paid features.")}
-    ${btn("https://getstatfolio.com/account", "Manage subscription")}
+    ${btn("https://artificial-gateway.com/account", "Manage subscription")}
     ${divider()}
     ${p("If you believe this is a mistake or need help, just reply to this email.")}
   `);
-  const text = `Hi ${name},\n\nYour Statfolio subscription ends on ${endDate}. After that your account moves to the free plan. Your data is preserved.\n\nManage your subscription: https://getstatfolio.com/account\n\n— The Statfolio team`;
-  await sendTransactionalEmail(to, "Your Statfolio subscription is ending", html, text);
+  const text = `Hi ${name},\n\nYour subscription ends on ${endDate}. After that your account moves to the free plan. Your data is preserved.\n\nManage your subscription: https://artificial-gateway.com/account\n\n— The Artificial Gateway team`;
+  await sendTransactionalEmail(to, "Your subscription is ending", html, text);
 }
 
 export async function sendAchievementEmail(
@@ -457,9 +456,9 @@ export async function sendAchievementEmail(
     <p style="font-size:36px;margin:0 0 8px">${a.emoji}</p>
     ${h1(a.headline)}
     ${p(`Hi ${name}, ${a.body}`)}
-    ${btn("https://getstatfolio.com/dashboard", "View in dashboard")}
+    ${btn("https://artificial-gateway.com/dashboard", "View in dashboard")}
   `);
-  const text = `Hi ${name},\n\n${a.body}\n\nView your dashboard: https://getstatfolio.com/dashboard\n\n— The Statfolio team`;
+  const text = `Hi ${name},\n\n${a.body}\n\nView your dashboard: https://artificial-gateway.com/dashboard\n\n— The Artificial Gateway team`;
   await sendTransactionalEmail(to, a.subject, html, text);
 }
 
@@ -476,11 +475,11 @@ export async function sendUsageAlertEmail(
     ${h1("Usage limit approaching")}
     ${p(`Hi ${name}, you've used <strong>${pct}%</strong> of your monthly <strong>${metric}</strong> allowance.`)}
     ${highlight("Usage", `${value.toLocaleString()} / ${limit.toLocaleString()} ${metric}`)}
-    ${p("Upgrade your plan to ensure uninterrupted tracking.")}
-    ${btn("https://getstatfolio.com/account", "Upgrade plan")}
+    ${p("Upgrade your plan to ensure uninterrupted service.")}
+    ${btn("https://artificial-gateway.com/account", "Upgrade plan")}
     ${divider()}
     ${p("You'll only receive this alert once per billing period.")}
   `);
-  const text = `Hi ${name},\n\nYou've used ${pct}% of your ${metric} allowance (${value} / ${limit}).\n\nUpgrade: https://getstatfolio.com/account\n\n— The Statfolio team`;
+  const text = `Hi ${name},\n\nYou've used ${pct}% of your ${metric} allowance (${value} / ${limit}).\n\nUpgrade: https://artificial-gateway.com/account\n\n— The Artificial Gateway team`;
   await sendTransactionalEmail(to, `Usage alert: ${pct}% of ${metric} used`, html, text);
 }

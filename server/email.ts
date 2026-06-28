@@ -24,7 +24,7 @@ function getTransporter() {
   return null;
 }
 
-const FROM = process.env.SMTP_FROM ?? "Statfolio <noreply@getstatfolio.com>";
+const FROM = process.env.SMTP_FROM ?? "Artificial Gateway <noreply@artificial-gateway.com>";
 
 export async function sendVerificationEmail(
   to: string,
@@ -52,7 +52,7 @@ export async function sendVerificationEmail(
   await transporter.sendMail({
     from: FROM,
     to,
-    subject: "Verify your Statfolio email address",
+    subject: "Verify your email address",
     text,
     html,
   });
@@ -85,7 +85,7 @@ export async function sendPasswordResetEmail(
   await transporter.sendMail({
     from: FROM,
     to,
-    subject: "Reset your Statfolio password",
+    subject: "Reset your password",
     text,
     html,
   });
@@ -118,7 +118,7 @@ export async function sendEmailChangeVerification(
   await transporter.sendMail({
     from: FROM,
     to,
-    subject: "Confirm your new Statfolio email address",
+    subject: "Confirm your new email address",
     text,
     html,
   });
@@ -153,7 +153,7 @@ export async function sendTwoFactorEmail(
   await transporter.sendMail({
     from: FROM,
     to,
-    subject: "Your Statfolio verification code",
+    subject: "Your verification code",
     text,
     html,
   });

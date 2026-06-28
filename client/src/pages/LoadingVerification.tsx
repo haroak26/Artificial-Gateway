@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { apiUrl } from "@/lib/utils";
 
 export default function LoadingVerification() {
   const params = new URLSearchParams(window.location.search);
@@ -12,7 +13,7 @@ export default function LoadingVerification() {
 
     const poll = async () => {
       try {
-        const res = await fetch(`/api/login/2fa/status?challengeId=${challengeId}`, {
+        const res = await fetch(apiUrl(`/api/login/2fa/status?challengeId=${challengeId}`), {
           credentials: "include",
         });
         if (!res.ok) throw new Error("Verification failed");

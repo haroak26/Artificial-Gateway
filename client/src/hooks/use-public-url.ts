@@ -1,5 +1,5 @@
 /**
- * Returns the base URL for the current Statfolio deployment.
+ * Returns the base URL for the current deployment.
  *
  * We always use `window.location.origin` because:
  * 1. The user views the dashboard from the same host that serves /js/script.js

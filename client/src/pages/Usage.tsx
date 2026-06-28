@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Activity, Database, DollarSign } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useWorkspace } from "@/contexts/workspace-context";
 import {
   Container,
   Section,
@@ -12,19 +14,24 @@ import {
   Tag,
 } from "@/components/system";
 
-const usageByModel = [
-  { model: "gpt-4o", requests: 45230, tokens: 12400000, cost: 98.20 },
-  { model: "claude-3-5-sonnet", requests: 28100, tokens: 8900000, cost: 72.40 },
-  { model: "gpt-4o-mini", requests: 22100, tokens: 4200000, cost: 2.10 },
-  { model: "gemini-2.5-pro", requests: 15400, tokens: 6100000, cost: 45.30 },
-  { model: "deepseek-v3", requests: 12300, tokens: 15800000, cost: 4.50 },
-  { model: "mistral-large", requests: 8900, tokens: 3200000, cost: 18.70 },
-  { model: "llama-3-70b", requests: 5600, tokens: 2100000, cost: 8.40 },
-  { model: "qwen-2.5-72b", requests: 3200, tokens: 980000, cost: 3.20 },
-];
+function formatNumber(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString();
+}
 
 export default function Usage() {
   const [period, setPeriod] = useState<"7d" | "30d" | "90d">("30d");
+  const { activeWorkspaceId } = useWorkspace();
+
+  const days = period === "7d" ? 7 : period === "90d" ? 90 : 30;
+
+  const { data: usage } = useQuery<any>({
+    queryKey: [`/api/workspaces/${activeWorkspaceId}/usage?days=${days}`],
+    enabled: !!activeWorkspaceId,
+  });
+
+  const byModel = usage?.requestsByModel ?? [];
 
   return (
     <div className="flex-1">
@@ -54,49 +61,60 @@ export default function Usage() {
       <Section size="tight">
         <Container className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Stat icon={<Activity className="h-3.5 w-3.5" />} label="Total Requests" value="142,593" />
-            <Stat icon={<Database className="h-3.5 w-3.5" />} label="Total Tokens" value="48.2M" />
-            <Stat icon={<DollarSign className="h-3.5 w-3.5" />} label="Total Cost" value="$342.50" />
+            <Stat icon={<Activity className="h-3.5 w-3.5" />} label="Total Requests" value={usage ? formatNumber(usage.totalRequests) : "-"} />
+            <Stat icon={<Database className="h-3.5 w-3.5" />} label="Total Tokens" value={usage ? formatNumber(usage.totalTokens) : "-"} />
+            <Stat icon={<DollarSign className="h-3.5 w-3.5" />} label="Total Cost" value={usage ? `$${usage.totalCostUsd.toFixed(2)}` : "-"} />
           </div>
 
           <Panel>
             <PanelHeader>
               <PanelTitle>Usage by Model</PanelTitle>
             </PanelHeader>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                    <th className="px-5 py-3 font-medium">Model</th>
-                    <th className="px-5 py-3 font-medium">Requests</th>
-                    <th className="px-5 py-3 font-medium">Tokens</th>
-                    <th className="px-5 py-3 font-medium">Cost</th>
-                    <th className="px-5 py-3 font-medium">Share</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono">
-                  {usageByModel.map((m) => {
-                    const share = ((m.requests / 142593) * 100).toFixed(1);
-                    return (
-                      <tr key={m.model} className="border-b border-border transition-colors hover:bg-muted/30">
-                        <td className="px-5 py-3">{m.model}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{m.requests.toLocaleString()}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{m.tokens.toLocaleString()}</td>
-                        <td className="px-5 py-3 text-muted-foreground">${m.cost.toFixed(2)}</td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="h-1.5 w-16 bg-muted">
-                              <div className="h-full bg-foreground/20" style={{ width: `${share}%` }} />
+            {byModel.length === 0 ? (
+              <PanelBody>
+                <div className="flex flex-col items-center gap-2 py-8">
+                  <Database className="h-8 w-8 text-muted-foreground/40" />
+                  <p className="text-xs text-muted-foreground">No data yet</p>
+                </div>
+              </PanelBody>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                      <th className="px-5 py-3 font-medium">Model</th>
+                      <th className="px-5 py-3 font-medium">Requests</th>
+                      <th className="px-5 py-3 font-medium">Tokens</th>
+                      <th className="px-5 py-3 font-medium">Cost</th>
+                      <th className="px-5 py-3 font-medium">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {byModel.map((m: any) => {
+                      const share = usage?.totalRequests
+                        ? ((m.requests / usage.totalRequests) * 100).toFixed(1)
+                        : "0";
+                      return (
+                        <tr key={m.modelName} className="border-b border-border transition-colors hover:bg-muted/30">
+                          <td className="px-5 py-3">{m.modelName}</td>
+                          <td className="px-5 py-3 text-muted-foreground">{m.requests.toLocaleString()}</td>
+                          <td className="px-5 py-3 text-muted-foreground">{m.tokens.toLocaleString()}</td>
+                          <td className="px-5 py-3 text-muted-foreground">${Number(m.cost).toFixed(2)}</td>
+                          <td className="px-5 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="h-1.5 w-16 bg-muted">
+                                <div className="h-full bg-foreground/20" style={{ width: `${share}%` }} />
+                              </div>
+                              <span className="text-muted-foreground">{share}%</span>
                             </div>
-                            <span className="text-muted-foreground">{share}%</span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Panel>
         </Container>
       </Section>

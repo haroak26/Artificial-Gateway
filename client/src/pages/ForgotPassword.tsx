@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { TextInput } from "@/components/text-input";
+import { apiUrl } from "@/lib/utils";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -8,7 +9,7 @@ export default function ForgotPassword() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await fetch("/api/forgot-password", {
+    await fetch(apiUrl("/api/forgot-password"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
@@ -17,8 +18,8 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-lg">
+    <div className="w-full bg-background px-4">
+      <div className="mx-auto w-full max-w-sm">
         <div className="text-center mb-8">
           <h1 className="text-lg font-semibold tracking-tight">Reset password</h1>
         </div>
@@ -33,7 +34,7 @@ export default function ForgotPassword() {
               placeholder="Email address"
               required
             />
-            <button type="submit" className="w-full h-10 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium">Send reset link</button>
+            <button type="submit" className="w-full h-11 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium">Send reset link</button>
           </form>
         )}
         <p className="mt-6 text-center text-[13px] text-muted-foreground">

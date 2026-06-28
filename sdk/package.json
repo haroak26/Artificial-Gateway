@@ -1,0 +1,62 @@
+{
+  "name": "artificial-gateway-sdk",
+  "version": "1.1.26",
+  "description": "Multi-provider AI gateway SDK — unified API for OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral, and more. Chat, images, audio, embeddings, and files.",
+  "type": "module",
+  "main": "dist/artificial-gateway.cjs",
+  "module": "dist/artificial-gateway.mjs",
+  "types": "dist/artificial-gateway.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/artificial-gateway.d.ts",
+      "import": "./dist/artificial-gateway.mjs",
+      "require": "./dist/artificial-gateway.cjs"
+    }
+  },
+  "files": [
+    "dist/",
+    "README.md"
+  ],
+  "license": "MIT",
+  "author": "Artificial Gateway <support@artificialguy.com> (https://artificialguy.com)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/artificialguy/artificial-gateway.git"
+  },
+  "bugs": {
+    "url": "https://github.com/artificialguy/artificial-gateway/issues"
+  },
+  "homepage": "https://artificialguy.com",
+  "keywords": [
+    "llm",
+    "gateway",
+    "openai",
+    "anthropic",
+    "google-ai",
+    "xai",
+    "grok",
+    "deepseek",
+    "mistral",
+    "qwen",
+    "proxy",
+    "ai",
+    "artificial-gateway",
+    "chatgpt",
+    "gpt",
+    "claude",
+    "gemini",
+    "multi-provider",
+    "images",
+    "audio",
+    "embeddings",
+    "stt",
+    "tts"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  }
+}

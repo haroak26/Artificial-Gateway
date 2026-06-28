@@ -44,7 +44,11 @@ export default function Account() {
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Member since
                 </p>
-                <p className="mt-1 text-sm">January 2025</p>
+                <p className="mt-1 text-sm">
+                  {user?.createdAt
+                    ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })
+                    : "-"}
+                </p>
               </div>
             </PanelBody>
           </Panel>

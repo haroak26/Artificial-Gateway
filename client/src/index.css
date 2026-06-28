@@ -22,6 +22,7 @@
   --destructive-foreground: 0 0% 100%;
   --ring: 0 0% 9%;
   --radius: 0;
+  --header-height: 5rem;
 
   --sidebar: 0 0% 100%;
   --sidebar-foreground: 0 0% 9%;
@@ -82,6 +83,9 @@
   .page-enter {
     animation: pageEnter 0.2s ease-out both;
   }
+  .top-header {
+    top: var(--header-height);
+  }
 }
 
 @keyframes pageEnter {
@@ -93,4 +97,17 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 60s linear infinite;
 }

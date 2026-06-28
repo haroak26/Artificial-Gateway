@@ -1,5 +1,6 @@
-import { CreditCard, DollarSign, FileText, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CreditCard, DollarSign, FileText } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import {
   Container,
   Section,
@@ -13,15 +14,22 @@ import {
   Tag,
 } from "@/components/system";
 
-const invoices = [
-  { id: "INV-001", date: "Jun 1, 2025", amount: "$89.50", status: "paid" as const, plan: "Pro" },
-  { id: "INV-002", date: "May 1, 2025", amount: "$89.50", status: "paid" as const, plan: "Pro" },
-  { id: "INV-003", date: "Apr 1, 2025", amount: "$89.50", status: "paid" as const, plan: "Pro" },
-  { id: "INV-004", date: "Mar 1, 2025", amount: "$20.00", status: "paid" as const, plan: "Pro" },
-  { id: "INV-005", date: "Feb 1, 2025", amount: "$0.00", status: "paid" as const, plan: "Free" },
-];
+const PLAN_LABELS: Record<string, { label: string; requests: string; price: string }> = {
+  free: { label: "Free", requests: "10K requests included", price: "$0/month" },
+  starter: { label: "Starter", requests: "100K requests included", price: "$10/month" },
+  pro: { label: "Pro", requests: "1M requests included", price: "$30/month" },
+  max: { label: "Max", requests: "10M requests included", price: "$100/month" },
+};
 
 export default function Billing() {
+  const { user } = useAuth();
+  const plan = user?.plan || "free";
+  const planInfo = PLAN_LABELS[plan] || PLAN_LABELS.free;
+
+  const { data: usage } = useQuery<any>({
+    queryKey: ["/api/me/plan"],
+  });
+
   return (
     <div className="flex-1">
       <PageHeader
@@ -32,9 +40,9 @@ export default function Billing() {
       <Section size="tight">
         <Container className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Stat icon={<DollarSign className="h-3.5 w-3.5" />} label="Monthly Spend" value="$342.50" />
-            <Stat icon={<CreditCard className="h-3.5 w-3.5" />} label="Current Plan" value="Pro" />
-            <Stat icon={<FileText className="h-3.5 w-3.5" />} label="Invoices" value="5" />
+            <Stat icon={<DollarSign className="h-3.5 w-3.5" />} label="Monthly Spend" value="$0.00" />
+            <Stat icon={<CreditCard className="h-3.5 w-3.5" />} label="Current Plan" value={planInfo.label} />
+            <Stat icon={<FileText className="h-3.5 w-3.5" />} label="Invoices" value="0" />
           </div>
 
           <Panel>
@@ -42,16 +50,16 @@ export default function Billing() {
               <div>
                 <PanelTitle>Current Plan</PanelTitle>
                 <PanelDescription className="mt-0.5">
-                  You are on the Pro plan
+                  You are on the {planInfo.label} plan
                 </PanelDescription>
               </div>
             </PanelHeader>
             <PanelBody>
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
-                  <p className="text-sm font-medium">Pro Plan &middot; $20/month</p>
+                  <p className="text-sm font-medium">{planInfo.label} Plan &middot; {planInfo.price}</p>
                   <p className="text-xs text-muted-foreground">
-                    1M requests included &middot; $0.001 per additional request
+                    {planInfo.requests}
                   </p>
                 </div>
                 <Tag variant="solid">Current</Tag>
@@ -63,43 +71,12 @@ export default function Billing() {
             <PanelHeader>
               <PanelTitle>Invoices</PanelTitle>
             </PanelHeader>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                    <th className="px-5 py-3 font-medium">Invoice</th>
-                    <th className="px-5 py-3 font-medium">Date</th>
-                    <th className="px-5 py-3 font-medium">Plan</th>
-                    <th className="px-5 py-3 font-medium">Amount</th>
-                    <th className="px-5 py-3 font-medium">Status</th>
-                    <th className="px-5 py-3 font-medium" />
-                  </tr>
-                </thead>
-                <tbody className="font-mono">
-                  {invoices.map((inv) => (
-                    <tr key={inv.id} className="border-b border-border transition-colors hover:bg-muted/30">
-                      <td className="px-5 py-3">{inv.id}</td>
-                      <td className="px-5 py-3 text-muted-foreground">{inv.date}</td>
-                      <td className="px-5 py-3 text-muted-foreground">{inv.plan}</td>
-                      <td className="px-5 py-3">{inv.amount}</td>
-                      <td className="px-5 py-3">
-                        <Tag variant={inv.status === "paid" ? "default" : "destructive"}>
-                          {inv.status}
-                        </Tag>
-                      </td>
-                      <td className="px-5 py-3">
-                        <button
-                          type="button"
-                          className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Download className="h-3 w-3" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <PanelBody>
+              <div className="flex flex-col items-center gap-2 py-8">
+                <FileText className="h-8 w-8 text-muted-foreground/40" />
+                <p className="text-xs text-muted-foreground">No invoices yet</p>
+              </div>
+            </PanelBody>
           </Panel>
         </Container>
       </Section>

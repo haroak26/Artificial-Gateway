@@ -59,11 +59,11 @@ const tiers = [
 const faqs = [
   {
     q: "Do you mark up provider pricing?",
-    a: "No. We pass the exact token cost directly to you. Our revenue comes from a flat 5% routing fee.",
+    a: "No. We pass the exact token cost directly to you. The Free plan includes a 5% routing fee, and the Max plan has no routing fees. We aim to reduce routing fees in the future.",
   },
   {
     q: "Can I bring my own API keys?",
-    a: "Yes. If you add your own API keys for providers in the dashboard, the 5% routing fee is waived.",
+    a: "Yes. If you add your own API keys for providers in the dashboard, routing fees are waived on all plans.",
   },
   {
     q: "How are streaming costs calculated?",
@@ -90,7 +90,7 @@ export default function Pricing() {
         />
       </motion.div>
 
-      <Section size="default">
+      <Section size="default" className="pt-4 md:pt-6">
         <Container>
           <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-3">
             {tiers.map((tier) => (

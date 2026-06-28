@@ -4,6 +4,30 @@ import { rm, readFile } from "fs/promises";
 
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
+async function buildSdkFiles() {
+  await esbuild({
+    entryPoints: ["sdk/src/index.ts"],
+    bundle: true,
+    format: "esm",
+    outfile: "sdk/dist/artificial-gateway.mjs",
+    logLevel: "info",
+  });
+  await esbuild({
+    entryPoints: ["sdk/src/index.ts"],
+    bundle: true,
+    format: "cjs",
+    outfile: "sdk/dist/artificial-gateway.cjs",
+    logLevel: "info",
+  });
+  const { execSync } = await import("child_process");
+  execSync(
+    "npx tsc sdk/src/index.ts --declaration --emitDeclarationOnly --outDir sdk/dist --moduleResolution bundler --module esnext --target es2022 --lib es2022,dom --skipLibCheck",
+    { stdio: "inherit" },
+  );
+  execSync("mv -f sdk/dist/index.d.ts sdk/dist/artificial-gateway.d.ts 2>/dev/null", { stdio: "inherit" });
+  execSync("cd sdk && npm pack --pack-destination dist/ 2>/dev/null", { stdio: "inherit" });
+}
+
 const allowlist = [
   "@google/generative-ai",
   "axios",
@@ -37,6 +61,9 @@ async function buildAll() {
 
   console.log("building client...");
   await viteBuild();
+
+  console.log("building sdk...");
+  await buildSdkFiles();
 
   console.log("building server...");
   const pkg = JSON.parse(await readFile("package.json", "utf-8"));

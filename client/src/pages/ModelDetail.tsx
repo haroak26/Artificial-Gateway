@@ -1,15 +1,20 @@
+import { useState, useEffect, useMemo } from "react";
 import { useRoute, Link } from "wouter";
-import { models } from "@/data/models";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  CheckCircle2,
   Copy,
   Terminal,
   Globe,
   Hash,
   Clock,
+  Gauge,
+  Zap,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useConfig } from "@/hooks/use-config";
 import {
   Container,
   Section,
@@ -25,24 +30,29 @@ import {
   type Token,
 } from "@/components/system";
 
-const allCapabilities = [
-  "vision",
-  "function-calling",
-  "streaming",
-  "reasoning",
-  "audio",
-];
-
-const latencyTone = {
-  fast: "primary",
-  medium: "neutral",
-  slow: "muted",
-} as const;
+interface ApiModel {
+  id: number;
+  providerId: number;
+  providerName: string;
+  modelId: string;
+  displayName: string;
+  description: string;
+  contextLength: number;
+  pricingPrompt: number;
+  pricingCompletion: number;
+  isEnabled: boolean;
+  isFeatured: boolean;
+}
 
 export default function ModelDetail() {
   const [, params] = useRoute("/models/:id");
   const modelId = params?.id;
-  const model = models.find((m) => m.id === modelId);
+
+  const { data: allModels = [] } = useQuery<ApiModel[]>({
+    queryKey: ["/api/models"],
+  });
+
+  const model = allModels.find((m) => m.modelId === modelId) ?? null;
 
   if (!model) {
     return (
@@ -86,7 +96,7 @@ export default function ModelDetail() {
       { v: "    " },
       { t: "kw", v: '"model"' },
       { t: "punc", v: ": " },
-      { t: "str", v: `"${model.id}"` },
+      { t: "str", v: `"${model.modelId}"` },
       { t: "punc", v: "," },
     ],
     [
@@ -111,22 +121,25 @@ export default function ModelDetail() {
     [{ v: "  " }, { t: "punc", v: "}" }, { t: "punc", v: "'" }],
   ];
 
+  const { data: config } = useConfig();
+  const aaKey = config?.artificialAnalysisKey;
+
   return (
     <div className="flex-1">
-      {model.status === "unavailable" && (
+      {!model.isEnabled && (
         <div className="border-b border-border bg-muted/50 px-6 py-2.5 text-center text-xs font-medium text-muted-foreground">
-          This model is temporarily unavailable and cannot be used.
+          This model is not currently enabled.
         </div>
       )}
       <PageHeader
         eyebrow={
           <span className="flex items-center gap-2 normal-case tracking-normal">
-            <span>{model.provider}</span>
+            <span>{model.providerName}</span>
             <span className="size-1 bg-muted-foreground/40" aria-hidden />
-            <Tag variant="outline">{model.id}</Tag>
+            <Tag variant="outline">{model.modelId}</Tag>
           </span>
         }
-        title={model.name}
+        title={model.displayName}
         back={
           <Link
             href="/models"
@@ -136,7 +149,7 @@ export default function ModelDetail() {
           </Link>
         }
         actions={
-          <Button asChild disabled={model.status === "unavailable"}>
+          <Button asChild disabled={!model.isEnabled}>
             <Link href="/dashboard">
               Use in Playground
               <Terminal className="h-4 w-4" />
@@ -156,34 +169,6 @@ export default function ModelDetail() {
                 <p className="text-pretty text-base leading-relaxed text-muted-foreground">
                   {model.description}
                 </p>
-              </section>
-
-              <section>
-                <h2 className="mb-5 text-xl font-semibold tracking-tight">
-                  Capabilities
-                </h2>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                  {allCapabilities.map((cap) => {
-                    const hasCap = model.capabilities.includes(cap);
-                    return (
-                      <Panel
-                        key={cap}
-                        className={`flex items-center gap-3 p-4 ${
-                          hasCap ? "" : "opacity-40"
-                        }`}
-                      >
-                        {hasCap ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                        ) : (
-                          <span className="size-4 shrink-0 border border-muted-foreground/40" />
-                        )}
-                        <span className="font-mono text-sm capitalize">
-                          {cap}
-                        </span>
-                      </Panel>
-                    );
-                  })}
-                </div>
               </section>
 
               <section>
@@ -217,7 +202,7 @@ export default function ModelDetail() {
                     <SpecRow
                       icon={<Globe className="h-4 w-4" />}
                       label="Context Window"
-                      value={`${model.contextWindow.toLocaleString()} tokens`}
+                      value={`${model.contextLength.toLocaleString()} tokens`}
                     />
                   </div>
                   <div className="py-4">
@@ -247,7 +232,7 @@ export default function ModelDetail() {
                       Input (per 1M)
                     </span>
                     <span className="font-mono text-sm font-semibold">
-                      ${model.inputPricePerMillion.toFixed(2)}
+                      ${model.pricingPrompt.toFixed(2)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-4">
@@ -255,7 +240,7 @@ export default function ModelDetail() {
                       Output (per 1M)
                     </span>
                     <span className="font-mono text-sm font-semibold">
-                      ${model.outputPricePerMillion.toFixed(2)}
+                      ${model.pricingCompletion.toFixed(2)}
                     </span>
                   </div>
                 </PanelBody>
@@ -263,19 +248,229 @@ export default function ModelDetail() {
 
               <Panel>
                 <PanelHeader>
-                  <PanelTitle>Latency</PanelTitle>
+                  <PanelTitle>Status</PanelTitle>
                 </PanelHeader>
                 <PanelBody>
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Dot tone={latencyTone[model.latency]} />
-                    {model.latency.charAt(0).toUpperCase() + model.latency.slice(1)}
+                    <Dot tone={model.isEnabled ? "primary" : "muted"} />
+                    {model.isEnabled ? "Available" : "Disabled"}
                   </div>
                 </PanelBody>
               </Panel>
+
             </div>
           </div>
         </Container>
       </Section>
+
+      {aaKey && (
+        <Section divider="top" size="sm">
+          <Container>
+            <ArtificialAnalysisPanel modelId={model.modelId} aaKey={aaKey} />
+          </Container>
+        </Section>
+      )}
+    </div>
+  );
+}
+
+interface AAModelEntry {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+interface AAModelDetail {
+  id: string;
+  name: string;
+  slug: string;
+  model_creator?: { name: string };
+  evaluations?: {
+    artificial_analysis_intelligence_index?: number;
+    artificial_analysis_coding_index?: number;
+    artificial_analysis_agentic_index?: number;
+    hle?: number;
+    gpqa_diamond?: number;
+    mmmu_pro?: number | null;
+  };
+  performance?: {
+    median_output_tokens_per_second?: number;
+    median_time_to_first_token_seconds?: number;
+    median_time_to_first_answer_token_seconds?: number;
+  };
+  pricing?: {
+    price_1m_input_tokens?: number;
+    price_1m_output_tokens?: number;
+  };
+  context_window_tokens?: number;
+}
+
+function ArtificialAnalysisPanel({ modelId, aaKey }: { modelId: string; aaKey: string }) {
+  const { data: listData } = useQuery<{ data?: AAModelEntry[] }>({
+    queryKey: ["artificial-analysis", "models"],
+    queryFn: async () => {
+      const res = await fetch("https://api.artificialanalysis.ai/v1/models", {
+        headers: { Authorization: `Bearer ${aaKey}` },
+      });
+      if (!res.ok) throw new Error(`AA API error: ${res.status}`);
+      return res.json();
+    },
+    staleTime: 1000 * 60 * 15,
+    retry: 1,
+  });
+
+  const slug = useMemo(() => {
+    const q = modelId.toLowerCase();
+    return listData?.data?.find(
+      (m) => m.slug?.toLowerCase() === q || m.name?.toLowerCase().includes(q),
+    )?.slug ?? null;
+  }, [listData, modelId]);
+
+  const { data: detailData, isLoading, error } = useQuery<{ data?: AAModelDetail }>({
+    queryKey: ["artificial-analysis", "model", slug],
+    queryFn: async () => {
+      const res = await fetch(`https://api.artificialanalysis.ai/v1/models/${slug}`, {
+        headers: { Authorization: `Bearer ${aaKey}` },
+      });
+      if (!res.ok) throw new Error(`AA API error: ${res.status}`);
+      return res.json();
+    },
+    staleTime: 1000 * 60 * 15,
+    retry: 1,
+    enabled: !!slug,
+  });
+
+  const model = detailData?.data;
+
+  if (isLoading || (!slug && listData)) {
+    return (
+      <Panel>
+        <PanelHeader>
+          <PanelTitle>Benchmarks by Artificial Analysis</PanelTitle>
+        </PanelHeader>
+        <PanelBody>
+          <p className="text-xs text-muted-foreground">Loading stats…</p>
+        </PanelBody>
+      </Panel>
+    );
+  }
+
+  if (error || !model) {
+    return (
+      <Panel>
+        <PanelHeader>
+          <PanelTitle>Benchmarks by Artificial Analysis</PanelTitle>
+        </PanelHeader>
+        <PanelBody>
+          <p className="text-xs text-muted-foreground">
+            {slug ? "Stats unavailable" : "Model not found in Artificial Analysis"}
+          </p>
+          <AaFooter />
+        </PanelBody>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel>
+      <PanelHeader>
+        <PanelTitle>Benchmarks by Artificial Analysis</PanelTitle>
+      </PanelHeader>
+      <PanelBody>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+          {model.evaluations?.artificial_analysis_intelligence_index != null && (
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground mb-0.5">
+                Intelligence
+              </div>
+              <span className="font-mono text-lg font-semibold">
+                {model.evaluations.artificial_analysis_intelligence_index.toFixed(1)}
+              </span>
+            </div>
+          )}
+          {model.evaluations?.artificial_analysis_coding_index != null && (
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground mb-0.5">
+                Coding
+              </div>
+              <span className="font-mono text-lg font-semibold">
+                {model.evaluations.artificial_analysis_coding_index.toFixed(1)}
+              </span>
+            </div>
+          )}
+          {model.evaluations?.artificial_analysis_agentic_index != null && (
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground mb-0.5">
+                Agentic
+              </div>
+              <span className="font-mono text-lg font-semibold">
+                {model.evaluations.artificial_analysis_agentic_index.toFixed(1)}
+              </span>
+            </div>
+          )}
+          {model.performance?.median_output_tokens_per_second != null && (
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground mb-0.5">
+                Speed
+              </div>
+              <span className="font-mono text-lg font-semibold">
+                {model.performance.median_output_tokens_per_second.toFixed(0)} tok/s
+              </span>
+            </div>
+          )}
+        </div>
+
+        {(model.evaluations?.hle != null || model.evaluations?.gpqa_diamond != null) && (
+          <div className="mt-5 border-t border-border pt-4">
+            <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground mb-3">
+              Standard Benchmarks
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              {model.evaluations.hle != null && (
+                <div>
+                  <div className="text-[10px] text-muted-foreground mb-0.5">HLE</div>
+                  <span className="font-mono text-sm font-medium">
+                    {(model.evaluations.hle * 100).toFixed(0)}%
+                  </span>
+                </div>
+              )}
+              {model.evaluations.gpqa_diamond != null && (
+                <div>
+                  <div className="text-[10px] text-muted-foreground mb-0.5">GPQA Diamond</div>
+                  <span className="font-mono text-sm font-medium">
+                    {(model.evaluations.gpqa_diamond * 100).toFixed(0)}%
+                  </span>
+                </div>
+              )}
+              {model.evaluations.mmmu_pro != null && (
+                <div>
+                  <div className="text-[10px] text-muted-foreground mb-0.5">MMMU-Pro</div>
+                  <span className="font-mono text-sm font-medium">
+                    {(model.evaluations.mmmu_pro * 100).toFixed(0)}%
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <AaFooter />
+      </PanelBody>
+    </Panel>
+  );
+}
+
+function AaFooter() {
+  return (
+    <div className="flex items-center gap-2 pt-4 text-[10px] text-muted-foreground/60">
+      <img
+        src="https://cdn.brandfetch.io/idal7GNydk/w/400/h/400/theme/dark/icon.jpeg?c=1bxid64Mup7aczewSAYMX&t=1782291533225"
+        alt=""
+        width={12}
+        height={12}
+        className="object-contain"
+      />
+      Powered by Artificial Analysis
     </div>
   );
 }

@@ -1,31 +1,39 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { TextInput } from "@/components/text-input";
+import { apiUrl } from "@/lib/utils";
+
+type Step = "account" | "workspace" | "apikey";
 
 export default function Register() {
+  const [step, setStep] = useState<Step>("account");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState("");
+  const [createdKey, setCreatedKey] = useState("");
+  const [copied, setCopied] = useState(false);
   const { register, user } = useAuth();
   const [, setLocation] = useLocation();
 
-  if (user) {
+  if (user && step === "account") {
     setLocation("/dashboard", { replace: true });
     return null;
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleCreateAccount(e: FormEvent) {
     e.preventDefault();
     setError("");
     setSubmitting(true);
     try {
       await register(email, password, name);
-      setLocation("/dashboard");
+      setWorkspaceName("My Workspace");
+      setStep("workspace");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
@@ -33,75 +41,170 @@ export default function Register() {
     }
   }
 
+  async function handleCreateWorkspace(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const res = await fetch(apiUrl("/api/workspaces"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: workspaceName || "My Workspace" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: "Failed to create workspace" }));
+        throw new Error(err.message ?? "Failed to create workspace");
+      }
+      const data = await res.json();
+      setCreatedKey(data.apiKey);
+      setStep("apikey");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create workspace");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function copyToClipboard(text: string) {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   return (
-    <div className="flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-xl">
+    <div className="w-full bg-background px-4">
+      <div className="mx-auto w-full max-w-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Get started with Artificial Gateway
-          </p>
+          {step === "account" && (
+            <>
+              <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Get started with Artificial Gateway
+              </p>
+            </>
+          )}
+          {step === "workspace" && (
+            <>
+              <h1 className="text-2xl font-bold tracking-tight">Create your workspace</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Name your workspace to get started
+              </p>
+            </>
+          )}
+          {step === "apikey" && (
+            <>
+              <h1 className="text-2xl font-bold tracking-tight">Your API Key</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Save this key — you won't be able to see it again
+              </p>
+            </>
+          )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="name" className="mb-1.5 block text-sm font-medium">
-              Name
-            </label>
-            <TextInput
-              id="name"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-            />
+        {step === "account" && (
+          <form onSubmit={handleCreateAccount} className="space-y-4">
+            <div>
+              <label htmlFor="name" className="mb-1.5 block text-sm font-medium">
+                Name
+              </label>
+              <TextInput
+                id="name"
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+              />
+            </div>
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
+                Email
+              </label>
+              <TextInput
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+                Password
+              </label>
+              <TextInput
+                id="password"
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? "Creating account..." : "Create account"}
+            </Button>
+          </form>
+        )}
+
+        {step === "workspace" && (
+          <form onSubmit={handleCreateWorkspace} className="space-y-4">
+            <div>
+              <label htmlFor="workspaceName" className="mb-1.5 block text-sm font-medium">
+                Workspace Name
+              </label>
+              <TextInput
+                id="workspaceName"
+                type="text"
+                required
+                value={workspaceName}
+                onChange={(e) => setWorkspaceName(e.target.value)}
+                placeholder="My Workspace"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? "Creating workspace..." : "Create workspace"}
+            </Button>
+          </form>
+        )}
+
+        {step === "apikey" && (
+          <div className="space-y-4">
+            <div className="border border-border bg-background p-4">
+              <div className="flex items-center gap-2">
+                <code className="flex-1 font-mono text-xs break-all">{createdKey}</code>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(createdKey)}
+                  className="flex size-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </div>
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => setLocation("/dashboard")}
+            >
+              Go to Dashboard
+            </Button>
           </div>
+        )}
 
-          <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
-              Email
-            </label>
-            <TextInput
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-              Password
-            </label>
-            <TextInput
-              id="password"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-            />
-          </div>
-
-          {error && (
-            <p className="text-sm text-destructive">{error}</p>
-          )}
-
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? "Creating account..." : "Create account"}
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link href="/auth" className="text-brand hover:text-brand/80 transition-colors">
-            Sign in<ArrowUpRight className="ml-0.5 inline h-3 w-3" />
-          </Link>
-        </p>
+        {step === "account" && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Already have an account?{" "}
+            <Link href="/auth?mode=signin" className="text-brand hover:text-brand/80 transition-colors">
+              Sign in<ArrowUpRight className="ml-0.5 inline h-3 w-3" />
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

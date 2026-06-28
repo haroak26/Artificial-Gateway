@@ -2,15 +2,17 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "wouter";
 import { Send, Plus, Trash2, MessageSquare } from "lucide-react";
+import { Textarea } from "@/components/text-input";
+import { apiUrl } from "@/lib/utils";
 
 type Message = {
-  id?: number;
+  id?: string;
   role: "user" | "assistant" | "system";
   content: string;
 };
 
 type Conversation = {
-  id: number;
+  id: string;
   title: string;
   createdAt: string;
 };
@@ -18,7 +20,7 @@ type Conversation = {
 export default function Playground() {
   const params = useParams();
   const queryClient = useQueryClient();
-  const [convId, setConvId] = useState<number | null>(params?.convId ? Number(params.convId) : null);
+  const [convId, setConvId] = useState<string | null>(params?.convId ?? null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -50,7 +52,7 @@ export default function Playground() {
 
   const createConversation = useMutation({
     mutationFn: async () => {
-      const res = await fetch("/api/conversations", {
+      const res = await fetch(apiUrl("/api/conversations"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -66,8 +68,8 @@ export default function Playground() {
   });
 
   const deleteConversation = useMutation({
-    mutationFn: async (id: number) => {
-      await fetch(`/api/conversations/${id}`, {
+    mutationFn: async (id: string) => {
+      await fetch(apiUrl(`/api/conversations/${id}`), {
         method: "DELETE",
         credentials: "include",
       });
@@ -81,8 +83,8 @@ export default function Playground() {
     },
   });
 
-  const saveMessage = async (convId: number, role: string, content: string) => {
-    await fetch(`/api/conversations/${convId}/messages`, {
+  const saveMessage = async (convId: string, role: string, content: string) => {
+    await fetch(apiUrl(`/api/conversations/${convId}/messages`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -103,7 +105,7 @@ export default function Playground() {
       // Create conversation if none exists
       let currentConvId = convId;
       if (currentConvId === null) {
-        const res = await fetch("/api/conversations", {
+        const res = await fetch(apiUrl("/api/conversations"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
@@ -119,7 +121,7 @@ export default function Playground() {
       await saveMessage(currentConvId!, "user", userMsg.content);
 
       // Send to API
-      const res = await fetch("/v1/chat/completions", {
+      const res = await fetch(apiUrl("/v1/chat/completions"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -283,13 +285,12 @@ export default function Playground() {
           {/* Input */}
           <div className="border-t p-4">
             <div className="flex items-end gap-2">
-              <textarea
+              <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Type a message..."
-                rows={1}
-                className="flex-1 rounded-xl border bg-background px-4 py-2.5 text-[13px] resize-none focus:outline-none focus:ring-1 focus:ring-brand/40"
+                className="flex-1 rounded-xl text-[13px] resize-none"
               />
               <button
                 onClick={sendMessage}

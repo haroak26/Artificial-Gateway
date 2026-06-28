@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, CheckCircle2, AlertTriangle, XCircle, Plug } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Plug } from "lucide-react";
 import {
   Container,
   Section,
@@ -15,6 +16,7 @@ type ProviderHealthEntry = {
   providerId: number;
   name: string;
   displayName: string;
+  logoUrl: string | null;
   isEnabled: boolean;
   state: "closed" | "open" | "half-open";
   p99LatencyMs: number;
@@ -22,6 +24,23 @@ type ProviderHealthEntry = {
   requestCount: number;
   errorCount: number;
 };
+
+function ProviderLogo({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return <Plug className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />;
+  }
+  return (
+    <img
+      src={src}
+      alt={`${name} logo`}
+      width={16}
+      height={16}
+      className="rounded object-contain shrink-0"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 function StateBadge({ state }: { state: ProviderHealthEntry["state"] }) {
   if (state === "closed") {
@@ -92,7 +111,7 @@ export default function GatewayHealth() {
                 {providers.map((p) => (
                   <div key={p.providerId} className="grid grid-cols-6 items-center px-5 py-4" data-testid={`row-provider-${p.providerId}`}>
                     <div className="col-span-2 flex items-center gap-2.5">
-                      <Activity className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                      <ProviderLogo src={p.logoUrl} name={p.displayName} />
                       <div>
                         <p className="text-sm font-medium">{p.displayName}</p>
                         <div className="flex items-center gap-1.5 mt-0.5">

@@ -26,8 +26,8 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-xl">
+    <div className="w-full bg-background px-4">
+      <div className="mx-auto w-full max-w-sm">
         <div className="text-center mb-8">
           <h1 className="text-lg font-semibold tracking-tight">Welcome back</h1>
           <p className="text-[13px] text-muted-foreground mt-1">Sign in to Artificial Gateway</p>
@@ -55,7 +55,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={login.isPending}
-            className="w-full h-10 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="w-full h-11 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {login.isPending ? "Signing in..." : "Sign in"}
           </button>
@@ -67,7 +67,7 @@ export default function Login() {
           </Link>
           <p className="text-[13px] text-muted-foreground">
             Don't have an account?{" "}
-            <Link href="/auth" className="text-foreground underline">Sign up</Link>
+            <Link href="/auth?mode=signup" className="text-foreground underline">Sign up</Link>
           </p>
         </div>
       </div>

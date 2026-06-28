@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { createHash, randomBytes } from "crypto";
 import {
@@ -8,53 +8,59 @@ import {
   models,
   apiKeys,
   usageLogs,
+  features,
   type User,
   type Workspace,
   type Provider,
   type Model,
   type ApiKey,
+  type Feature,
   type UsageLog,
 } from "@shared/schema";
 
 export interface IStorage {
-  getUserById(id: number): Promise<User | undefined>;
+  getUserById(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(data: { username: string; email: string; password: string; displayName?: string; avatarUrl?: string; googleId?: string; emailVerified?: boolean }): Promise<User>;
-  updateUser(id: number, data: Partial<any>): Promise<User>;
-  deleteUser(id: number): Promise<void>;
+  updateUser(id: string, data: Partial<any>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
   getUserByEmailVerificationToken(token: string): Promise<User | undefined>;
   getUserByPendingEmailToken(token: string): Promise<User | undefined>;
   getUserByPasswordResetToken(token: string): Promise<User | undefined>;
 
-  createWorkspace(ownerId: number, name: string): Promise<Workspace>;
-  listWorkspaces(ownerId: number): Promise<Workspace[]>;
-  getWorkspaceById(id: number): Promise<Workspace | undefined>;
+  createWorkspace(ownerId: string, name: string): Promise<Workspace>;
+  listWorkspaces(ownerId: string): Promise<Workspace[]>;
+  getWorkspaceById(id: string): Promise<Workspace | undefined>;
 
-  createProvider(data: { name: string; displayName: string; baseUrl: string; apiKey: string }): Promise<Provider>;
+  createProvider(data: { name: string; displayName: string; baseUrl: string; apiKey: string; logoUrl?: string | null; createdById?: string }): Promise<Provider>;
   listProviders(): Promise<Provider[]>;
-  getProviderById(id: number): Promise<Provider | undefined>;
-  updateProvider(id: number, data: Partial<Provider>): Promise<Provider>;
-  deleteProvider(id: number): Promise<void>;
+  getProviderById(id: string): Promise<Provider | undefined>;
+  updateProvider(id: string, data: Partial<Provider>): Promise<Provider>;
+  deleteProvider(id: string): Promise<void>;
 
-  createModel(data: { providerId: number; modelId: string; displayName: string; description?: string; contextLength?: number; pricingPrompt?: number; pricingCompletion?: number; isFeatured?: boolean }): Promise<Model>;
+  createModel(data: { providerId: string; modelId: string; displayName: string; description?: string; contextLength?: number; pricingPrompt?: number; pricingCompletion?: number; isFeatured?: boolean; createdById?: string }): Promise<Model>;
   listModels(includeDisabled?: boolean): Promise<Model[]>;
-  getModelById(id: number): Promise<Model | undefined>;
-  getModelByProviderModelId(providerId: number, modelId: string): Promise<Model | undefined>;
-  updateModel(id: number, data: Partial<Model>): Promise<Model>;
-  deleteModel(id: number): Promise<void>;
+  getModelById(id: string): Promise<Model | undefined>;
+  getModelByProviderModelId(providerId: string, modelId: string): Promise<Model | undefined>;
+  updateModel(id: string, data: Partial<Model>): Promise<Model>;
+  deleteModel(id: string): Promise<void>;
 
-  createApiKey(workspaceId: number, name?: string): Promise<{ apiKey: ApiKey; rawKey: string }>;
-  listApiKeys(workspaceId: number): Promise<ApiKey[]>;
-  deleteApiKey(workspaceId: number, keyId: number): Promise<void>;
+  createApiKey(workspaceId: string, name?: string): Promise<{ apiKey: ApiKey; rawKey: string }>;
+  listApiKeys(workspaceId: string): Promise<ApiKey[]>;
+  updateApiKey(id: string, data: Partial<ApiKey>): Promise<ApiKey>;
+  deleteApiKey(workspaceId: string, keyId: string): Promise<void>;
   getWorkspaceByApiKey(rawKey: string): Promise<Workspace | undefined>;
+  getFullApiKeyByHash(keyHash: string): Promise<ApiKey | undefined>;
+  getMonthlySpend(workspaceId: string): Promise<number>;
+  getUserMonthlyRequestCount(userId: string): Promise<number>;
 
   logUsage(data: {
-    workspaceId: number;
-    apiKeyId?: number;
-    modelId?: number;
-    providerId: number;
+    workspaceId: string;
+    apiKeyId?: string;
+    modelId?: string;
+    providerId: string;
     modelName: string;
     promptTokens: number;
     completionTokens: number;
@@ -66,17 +72,24 @@ export interface IStorage {
     attemptCount?: number;
   }): Promise<void>;
 
-  getUsageStats(workspaceId: number, days?: number): Promise<{
+  createFeature(workspaceId: string, data: { featureId: string; name: string; description?: string; color?: string }): Promise<Feature>;
+  listFeatures(workspaceId: string): Promise<Feature[]>;
+  getFeatureByFeatureId(workspaceId: string, featureId: string): Promise<Feature | undefined>;
+  updateFeature(id: string, data: Partial<Feature>): Promise<Feature>;
+  deleteFeature(id: string): Promise<void>;
+
+  getUsageStats(workspaceId: string, days?: number): Promise<{
     totalRequests: number;
     totalTokens: number;
     totalCostUsd: number;
     requestsByDay: Array<{ date: string; requests: number; tokens: number; cost: number }>;
     requestsByModel: Array<{ modelName: string; requests: number; tokens: number; cost: number }>;
+    requestsByFeature: Array<{ featureId: string; requests: number; tokens: number; cost: number }>;
   }>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUserById(id: number): Promise<User | undefined> {
+  async getUserById(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
@@ -101,7 +114,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUser(id: number, data: Partial<any>): Promise<User> {
+  async updateUser(id: string, data: Partial<any>): Promise<User> {
     const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
     return user;
   }
@@ -121,7 +134,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async deleteUser(id: number): Promise<void> {
+  async deleteUser(id: string): Promise<void> {
     const userWorkspaces = await db.select().from(workspaces).where(eq(workspaces.ownerId, id));
     for (const ws of userWorkspaces) {
       await db.delete(apiKeys).where(eq(apiKeys.workspaceId, ws.id));
@@ -131,22 +144,22 @@ export class DatabaseStorage implements IStorage {
     await db.delete(users).where(eq(users.id, id));
   }
 
-  async createWorkspace(ownerId: number, name: string): Promise<Workspace> {
+  async createWorkspace(ownerId: string, name: string): Promise<Workspace> {
     const [workspace] = await db.insert(workspaces).values({ ownerId, name }).returning();
     return workspace;
   }
 
-  async listWorkspaces(ownerId: number): Promise<Workspace[]> {
+  async listWorkspaces(ownerId: string): Promise<Workspace[]> {
     return db.select().from(workspaces).where(eq(workspaces.ownerId, ownerId)).orderBy(desc(workspaces.createdAt));
   }
 
-  async getWorkspaceById(id: number): Promise<Workspace | undefined> {
+  async getWorkspaceById(id: string): Promise<Workspace | undefined> {
     const [workspace] = await db.select().from(workspaces).where(eq(workspaces.id, id));
     return workspace;
   }
 
   // ── Providers ──────────────────────────────────────────────────────────────
-  async createProvider(data: { name: string; displayName: string; baseUrl: string; apiKey: string }): Promise<Provider> {
+  async createProvider(data: { name: string; displayName: string; baseUrl: string; apiKey: string; logoUrl?: string | null; createdById?: string }): Promise<Provider> {
     const [provider] = await db.insert(providers).values(data).returning();
     return provider;
   }
@@ -155,23 +168,23 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(providers).orderBy(desc(providers.createdAt));
   }
 
-  async getProviderById(id: number): Promise<Provider | undefined> {
+  async getProviderById(id: string): Promise<Provider | undefined> {
     const [provider] = await db.select().from(providers).where(eq(providers.id, id));
     return provider;
   }
 
-  async updateProvider(id: number, data: Partial<Provider>): Promise<Provider> {
+  async updateProvider(id: string, data: Partial<Provider>): Promise<Provider> {
     const [provider] = await db.update(providers).set(data).where(eq(providers.id, id)).returning();
     return provider;
   }
 
-  async deleteProvider(id: number): Promise<void> {
+  async deleteProvider(id: string): Promise<void> {
     await db.delete(models).where(eq(models.providerId, id));
     await db.delete(providers).where(eq(providers.id, id));
   }
 
   // ── Models ─────────────────────────────────────────────────────────────────
-  async createModel(data: { providerId: number; modelId: string; displayName: string; description?: string; contextLength?: number; pricingPrompt?: number; pricingCompletion?: number; isFeatured?: boolean }): Promise<Model> {
+  async createModel(data: { providerId: string; modelId: string; displayName: string; description?: string; contextLength?: number; pricingPrompt?: number; pricingCompletion?: number; isFeatured?: boolean; createdById?: string }): Promise<Model> {
     const [model] = await db.insert(models).values(data).returning();
     return model;
   }
@@ -181,12 +194,12 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(models).where(conditions).orderBy(desc(models.isFeatured), desc(models.createdAt));
   }
 
-  async getModelById(id: number): Promise<Model | undefined> {
+  async getModelById(id: string): Promise<Model | undefined> {
     const [model] = await db.select().from(models).where(eq(models.id, id));
     return model;
   }
 
-  async getModelByProviderModelId(providerId: number, modelId: string): Promise<Model | undefined> {
+  async getModelByProviderModelId(providerId: string, modelId: string): Promise<Model | undefined> {
     const [model] = await db
       .select()
       .from(models)
@@ -195,17 +208,17 @@ export class DatabaseStorage implements IStorage {
     return model;
   }
 
-  async updateModel(id: number, data: Partial<Model>): Promise<Model> {
+  async updateModel(id: string, data: Partial<Model>): Promise<Model> {
     const [model] = await db.update(models).set(data).where(eq(models.id, id)).returning();
     return model;
   }
 
-  async deleteModel(id: number): Promise<void> {
+  async deleteModel(id: string): Promise<void> {
     await db.delete(models).where(eq(models.id, id));
   }
 
   // ── API Keys ───────────────────────────────────────────────────────────────
-  async createApiKey(workspaceId: number, name?: string): Promise<{ apiKey: ApiKey; rawKey: string }> {
+  async createApiKey(workspaceId: string, name?: string): Promise<{ apiKey: ApiKey; rawKey: string }> {
     const rawKey = `ag_${randomBytes(32).toString("hex")}`;
     const keyHash = createHash("sha256").update(rawKey).digest("hex");
     const keyPrefix = rawKey.slice(0, 12);
@@ -220,13 +233,13 @@ export class DatabaseStorage implements IStorage {
     return { apiKey, rawKey };
   }
 
-  async listApiKeys(workspaceId: number): Promise<ApiKey[]> {
+  async listApiKeys(workspaceId: string): Promise<ApiKey[]> {
     return db.select().from(apiKeys)
       .where(eq(apiKeys.workspaceId, workspaceId))
       .orderBy(desc(apiKeys.createdAt));
   }
 
-  async deleteApiKey(workspaceId: number, keyId: number): Promise<void> {
+  async deleteApiKey(workspaceId: string, keyId: string): Promise<void> {
     await db.delete(apiKeys)
       .where(and(eq(apiKeys.workspaceId, workspaceId), eq(apiKeys.id, keyId)));
   }
@@ -247,12 +260,91 @@ export class DatabaseStorage implements IStorage {
     return this.getWorkspaceById(row.workspaceId);
   }
 
+  async updateApiKey(id: string, data: Partial<ApiKey>): Promise<ApiKey> {
+    const [key] = await db.update(apiKeys).set(data).where(eq(apiKeys.id, id)).returning();
+    return key;
+  }
+
+  async getFullApiKeyByHash(keyHash: string): Promise<ApiKey | undefined> {
+    const [key] = await db.select().from(apiKeys).where(eq(apiKeys.keyHash, keyHash)).limit(1);
+    return key;
+  }
+
+  async getMonthlySpend(workspaceId: string): Promise<number> {
+    const now = new Date();
+    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const [result] = await db
+      .select({
+        total: sql<number>`coalesce(sum(${usageLogs.costUsd}), 0)`,
+      })
+      .from(usageLogs)
+      .where(and(eq(usageLogs.workspaceId, workspaceId), gte(usageLogs.createdAt, firstOfMonth)));
+    return Number(result?.total ?? 0);
+  }
+
+  async getUserMonthlyRequestCount(userId: string): Promise<number> {
+    const now = new Date();
+    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const userWorkspaces = await this.listWorkspaces(userId);
+    if (userWorkspaces.length === 0) return 0;
+    const workspaceIds = userWorkspaces.map((w) => w.id);
+    const [result] = await db
+      .select({
+        total: sql<number>`count(*)::int`,
+      })
+      .from(usageLogs)
+      .where(
+        and(
+          inArray(usageLogs.workspaceId, workspaceIds),
+          gte(usageLogs.createdAt, firstOfMonth),
+        ),
+      );
+    return Number(result?.total ?? 0);
+  }
+
+  // ── Features ────────────────────────────────────────────────────────────────
+  async createFeature(workspaceId: string, data: { featureId: string; name: string; description?: string; color?: string }): Promise<Feature> {
+    const [feature] = await db.insert(features).values({ workspaceId, ...data }).returning();
+    return feature;
+  }
+
+  async listFeatures(workspaceId: string): Promise<Feature[]> {
+    return db.select().from(features).where(eq(features.workspaceId, workspaceId)).orderBy(desc(features.createdAt));
+  }
+
+  async getFeatureByFeatureId(workspaceId: string, featureId: string): Promise<Feature | undefined> {
+    const [f] = await db
+      .select()
+      .from(features)
+      .where(and(eq(features.workspaceId, workspaceId), eq(features.featureId, featureId)))
+      .limit(1);
+    return f;
+  }
+
+  async updateFeature(id: string, data: Partial<Feature>): Promise<Feature> {
+    const [f] = await db.update(features).set(data).where(eq(features.id, id)).returning();
+    return f;
+  }
+
+  async deleteFeature(id: string): Promise<void> {
+    await db.delete(features).where(eq(features.id, id));
+  }
+
+  async getRecentUsageLogs(workspaceId: string, limit = 10): Promise<UsageLog[]> {
+    return db
+      .select()
+      .from(usageLogs)
+      .where(eq(usageLogs.workspaceId, workspaceId))
+      .orderBy(desc(usageLogs.createdAt))
+      .limit(limit);
+  }
+
   // ── Usage Logging ──────────────────────────────────────────────────────────
   async logUsage(data: {
-    workspaceId: number;
-    apiKeyId?: number;
-    modelId?: number;
-    providerId: number;
+    workspaceId: string;
+    apiKeyId?: string;
+    modelId?: string;
+    providerId: string;
     modelName: string;
     promptTokens: number;
     completionTokens: number;
@@ -262,16 +354,18 @@ export class DatabaseStorage implements IStorage {
     durationMs?: number;
     routingAttempts?: unknown;
     attemptCount?: number;
+    featureId?: string;
   }): Promise<void> {
     await db.insert(usageLogs).values(data as any);
   }
 
-  async getUsageStats(workspaceId: number, days = 30): Promise<{
+  async getUsageStats(workspaceId: string, days = 30): Promise<{
     totalRequests: number;
     totalTokens: number;
     totalCostUsd: number;
     requestsByDay: Array<{ date: string; requests: number; tokens: number; cost: number }>;
     requestsByModel: Array<{ modelName: string; requests: number; tokens: number; cost: number }>;
+    requestsByFeature: Array<{ featureId: string; requests: number; tokens: number; cost: number }>;
   }> {
     const from = new Date();
     from.setDate(from.getDate() - days);
@@ -309,12 +403,29 @@ export class DatabaseStorage implements IStorage {
       .groupBy(usageLogs.modelName)
       .orderBy(desc(sql`count(*)`));
 
+    const byFeature = await db
+      .select({
+        featureId: usageLogs.featureId,
+        requests: sql<number>`count(*)::int`,
+        tokens: sql<number>`coalesce(sum(${usageLogs.totalTokens}), 0)::int`,
+        cost: sql<number>`coalesce(sum(${usageLogs.costUsd}), 0)`,
+      })
+      .from(usageLogs)
+      .where(and(
+        eq(usageLogs.workspaceId, workspaceId),
+        gte(usageLogs.createdAt, from),
+        sql`${usageLogs.featureId} is not null`,
+      ))
+      .groupBy(usageLogs.featureId)
+      .orderBy(desc(sql`count(*)`));
+
     return {
       totalRequests: Number(totals?.totalRequests ?? 0),
       totalTokens: Number(totals?.totalTokens ?? 0),
       totalCostUsd: Number(totals?.totalCostUsd ?? 0),
       requestsByDay: byDay,
       requestsByModel: byModel,
+      requestsByFeature: byFeature as Array<{ featureId: string; requests: number; tokens: number; cost: number }>,
     };
   }
 }

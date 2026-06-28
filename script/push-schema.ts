@@ -1,9 +1,11 @@
 import { db } from "../server/db";
 
 async function main() {
+  await db.execute(`CREATE EXTENSION IF NOT EXISTS "pgcrypto";`);
+
   await db.execute(`
     CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       username TEXT NOT NULL UNIQUE,
       email TEXT NOT NULL UNIQUE,
       password TEXT NOT NULL,
@@ -30,14 +32,14 @@ async function main() {
     );
 
     CREATE TABLE IF NOT EXISTS workspaces (
-      id SERIAL PRIMARY KEY,
-      owner_id INTEGER NOT NULL,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      owner_id UUID NOT NULL,
       name TEXT NOT NULL,
       created_at TIMESTAMP DEFAULT NOW() NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS providers (
-      id SERIAL PRIMARY KEY,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       name TEXT NOT NULL UNIQUE,
       display_name TEXT NOT NULL,
       base_url TEXT NOT NULL,
@@ -47,8 +49,8 @@ async function main() {
     );
 
     CREATE TABLE IF NOT EXISTS models (
-      id SERIAL PRIMARY KEY,
-      provider_id INTEGER NOT NULL,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      provider_id UUID NOT NULL,
       model_id TEXT NOT NULL,
       display_name TEXT NOT NULL,
       description TEXT,
@@ -61,8 +63,8 @@ async function main() {
     );
 
     CREATE TABLE IF NOT EXISTS api_keys (
-      id SERIAL PRIMARY KEY,
-      workspace_id INTEGER NOT NULL,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      workspace_id UUID NOT NULL,
       key_hash TEXT NOT NULL UNIQUE,
       key_prefix TEXT NOT NULL,
       name TEXT DEFAULT 'Default' NOT NULL,
@@ -71,11 +73,11 @@ async function main() {
     );
 
     CREATE TABLE IF NOT EXISTS usage_logs (
-      id SERIAL PRIMARY KEY,
-      workspace_id INTEGER NOT NULL,
-      api_key_id INTEGER,
-      model_id INTEGER,
-      provider_id INTEGER NOT NULL,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      workspace_id UUID NOT NULL,
+      api_key_id UUID,
+      model_id UUID,
+      provider_id UUID NOT NULL,
       model_name TEXT NOT NULL,
       prompt_tokens INTEGER DEFAULT 0 NOT NULL,
       completion_tokens INTEGER DEFAULT 0 NOT NULL,
@@ -87,15 +89,15 @@ async function main() {
     );
 
     CREATE TABLE IF NOT EXISTS conversations (
-      id SERIAL PRIMARY KEY,
-      workspace_id INTEGER,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      workspace_id UUID,
       title TEXT DEFAULT 'New conversation' NOT NULL,
       created_at TIMESTAMP DEFAULT NOW() NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS messages (
-      id SERIAL PRIMARY KEY,
-      conversation_id INTEGER NOT NULL,
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      conversation_id UUID NOT NULL,
       role TEXT NOT NULL,
       content TEXT NOT NULL,
       created_at TIMESTAMP DEFAULT NOW() NOT NULL

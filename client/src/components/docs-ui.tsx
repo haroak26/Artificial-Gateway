@@ -22,24 +22,24 @@ export function CodeBlock({
 }) {
   const { copy, copied } = useCopy(code);
   return (
-    <div className="rounded-xl overflow-hidden border border-[hsl(220_13%_18%)]">
-      <div className="flex items-center justify-between bg-[hsl(220_13%_10%)] px-4 py-2.5 border-b border-[hsl(220_13%_18%)]">
-        <span className="font-mono text-[11px] font-medium text-zinc-400">
+    <div className="overflow-hidden border border-border">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+        <span className="font-mono text-[11px] font-medium text-muted-foreground">
           {filename ?? language}
         </span>
         <button
           onClick={copy}
-          className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition-colors ${
             copied
-              ? "bg-brand/15 text-brand"
-              : "text-zinc-500 hover:text-zinc-200 hover:bg-white/5"
+              ? "text-brand"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-auto bg-[hsl(220_13%_8%)] p-4 text-xs leading-6 text-zinc-200">
+      <pre className="overflow-auto p-4 text-xs leading-6 text-foreground">
         <code>{code}</code>
       </pre>
     </div>
@@ -72,7 +72,7 @@ const calloutConfig: Record<CalloutVariant, { border: string; bg: string; icon: 
 export function Callout({ variant = "info", children }: { variant?: CalloutVariant; children: React.ReactNode }) {
   const c = calloutConfig[variant];
   return (
-    <div className={`flex gap-2.5 rounded-lg border ${c.border} ${c.bg} px-3.5 py-3`}>
+    <div className={`flex gap-2.5 border ${c.border} ${c.bg} px-3.5 py-3`}>
       {c.icon}
       <div className="text-xs leading-5 text-foreground/80">
         <span className="font-semibold text-foreground">{c.label}: </span>
@@ -84,7 +84,7 @@ export function Callout({ variant = "info", children }: { variant?: CalloutVaria
 
 export function StepBadge({ n }: { n: number }) {
   return (
-    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
+    <div className="flex h-6 w-6 shrink-0 items-center justify-center bg-brand text-[11px] font-bold text-white">
       {n}
     </div>
   );
@@ -92,7 +92,7 @@ export function StepBadge({ n }: { n: number }) {
 
 export function IC({ children }: { children: React.ReactNode }) {
   return (
-    <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] border border-border/60 text-foreground">
+    <code className="bg-muted px-1.5 py-0.5 font-mono text-[11px] border border-border/60 text-foreground">
       {children}
     </code>
   );
@@ -210,7 +210,7 @@ export function FrameworkPicker({
           <button
             key={f.id}
             onClick={() => setFw(f.id)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
               fw === f.id
                 ? "bg-brand text-white"
                 : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"

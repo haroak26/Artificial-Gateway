@@ -1,7 +1,26 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plug, Plus, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { Plug, Plus, Trash2, ToggleLeft, ToggleRight, RefreshCw } from "lucide-react";
 import { TextInput } from "@/components/text-input";
+import { apiUrl } from "@/lib/utils";
+
+function ProviderLogo({ src, name, size = 20 }: { src?: string | null; name: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return <Plug className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />;
+  }
+  return (
+    <img
+      src={src}
+      alt={`${name} logo`}
+      width={size}
+      height={size}
+      className="rounded object-contain shrink-0"
+      style={{ width: size, height: size }}
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export default function Providers() {
   const queryClient = useQueryClient();
@@ -14,7 +33,7 @@ export default function Providers() {
 
   const createProvider = useMutation({
     mutationFn: async (data: typeof form) => {
-      const res = await fetch("/api/providers", {
+      const res = await fetch(apiUrl("/api/providers"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -31,8 +50,8 @@ export default function Providers() {
   });
 
   const deleteProvider = useMutation({
-    mutationFn: async (id: number) => {
-      await fetch(`/api/providers/${id}`, { method: "DELETE", credentials: "include" });
+    mutationFn: async (id: string) => {
+      await fetch(apiUrl(`/api/providers/${id}`), { method: "DELETE", credentials: "include" });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
@@ -40,14 +59,28 @@ export default function Providers() {
   });
 
   const toggleProvider = useMutation({
-    mutationFn: async ({ id, isEnabled }: { id: number; isEnabled: boolean }) => {
-      const res = await fetch(`/api/providers/${id}`, {
+    mutationFn: async ({ id, isEnabled }: { id: string; isEnabled: boolean }) => {
+      const res = await fetch(apiUrl(`/api/providers/${id}`), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ isEnabled }),
       });
       if (!res.ok) throw new Error("Failed to toggle provider");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
+    },
+  });
+
+  const fetchBrand = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(apiUrl(`/api/providers/${id}/fetch-brand`), {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch brand");
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
@@ -146,43 +179,53 @@ export default function Providers() {
             <tbody className="divide-y">
               {providers.map((p: any) => (
                 <tr key={p.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2.5">
-                      <Plug className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                      <div>
-                        <p className="text-[13px] font-medium">{p.displayName}</p>
-                        <code className="text-[11px] font-mono text-muted-foreground">{p.name}</code>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <ProviderLogo src={p.logoUrl} name={p.displayName} size={20} />
+                        <div>
+                          <p className="text-[13px] font-medium">{p.displayName}</p>
+                          <code className="text-[11px] font-mono text-muted-foreground">{p.name}</code>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <code className="text-[12px] font-mono text-muted-foreground">{p.baseUrl}</code>
-                  </td>
-                  <td className="px-5 py-4 text-center">
-                    <button
-                      onClick={() => toggleProvider.mutate({ id: p.id, isEnabled: !p.isEnabled })}
-                      className="inline-flex"
-                    >
-                      {p.isEnabled ? (
-                        <ToggleRight className="h-5 w-5 text-green-600" />
-                      ) : (
-                        <ToggleLeft className="h-5 w-5 text-muted-foreground" />
-                      )}
-                    </button>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      onClick={() => {
-                        if (confirm("Delete this provider and all its models?")) {
-                          deleteProvider.mutate(p.id);
-                        }
-                      }}
-                      className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </td>
-                </tr>
+                    </td>
+                    <td className="px-5 py-4">
+                      <code className="text-[12px] font-mono text-muted-foreground">{p.baseUrl}</code>
+                    </td>
+                    <td className="px-5 py-4 text-center">
+                      <button
+                        onClick={() => toggleProvider.mutate({ id: p.id, isEnabled: !p.isEnabled })}
+                        className="inline-flex"
+                      >
+                        {p.isEnabled ? (
+                          <ToggleRight className="h-5 w-5 text-green-600" />
+                        ) : (
+                          <ToggleLeft className="h-5 w-5 text-muted-foreground" />
+                        )}
+                      </button>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => fetchBrand.mutate(p.id)}
+                          disabled={fetchBrand.isPending}
+                          className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
+                          title="Fetch brand logo from Brandfetch"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${fetchBrand.isPending ? "animate-spin" : ""}`} />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm("Delete this provider and all its models?")) {
+                              deleteProvider.mutate(p.id);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
               ))}
             </tbody>
           </table>

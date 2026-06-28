@@ -1,21 +1,23 @@
-export type OpenAIBody = {
-  model: string;
-  messages: Array<{ role: string; content: string }>;
-  stream?: boolean;
-  max_tokens?: number;
-  temperature?: number;
-  [key: string]: unknown;
-};
-
 const PROVIDER_TIMEOUT_MS = 30_000;
+
+const GATEWAY_FIELDS = new Set(["feature_id"]);
 
 export async function callOpenAI(
   baseUrl: string,
   apiKey: string,
-  body: OpenAIBody,
+  body: Record<string, unknown>,
   isStream: boolean
-): Promise<{ response: Response; path: string }> {
+): Promise<{ response: globalThis.Response; path: string }> {
   const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
+
+  const upstreamBody: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(body)) {
+    if (!GATEWAY_FIELDS.has(key)) {
+      upstreamBody[key] = val;
+    }
+  }
+  upstreamBody.stream = isStream;
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   try {
@@ -25,13 +27,7 @@ export async function callOpenAI(
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        model: body.model,
-        messages: body.messages,
-        stream: isStream,
-        max_tokens: body.max_tokens,
-        temperature: body.temperature,
-      }),
+      body: JSON.stringify(upstreamBody),
       signal: controller.signal,
     });
     return { response, path: "/chat/completions" };

@@ -12,6 +12,7 @@ import {
   Settings,
   UserCircle,
   HeartPulse,
+  Database,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -48,7 +49,8 @@ const sections = [
   {
     label: "Development",
     items: [
-      { href: "/keys", label: "API Keys", icon: KeyRound },
+      { href: "/api-keys", label: "API Keys", icon: KeyRound },
+      { href: "/cache", label: "Semantic Cache", icon: Database },
       { href: "/gateway/health", label: "Provider Health", icon: HeartPulse },
     ],
   },

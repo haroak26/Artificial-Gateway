@@ -2,27 +2,26 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import { useQuery } from "@tanstack/react-query";
 
 export type Workspace = {
-  id: number;
+  id: string;
   name: string;
   createdAt: string;
 };
 
 type WorkspaceContextType = {
   workspaces: Workspace[];
-  activeWorkspaceId: number | null;
+  activeWorkspaceId: string | null;
   activeWorkspace: Workspace | null;
-  setActiveWorkspaceId: (id: number) => void;
+  setActiveWorkspaceId: (id: string) => void;
   isLoading: boolean;
 };
 
 export const WorkspaceContext = createContext<WorkspaceContextType | null>(null);
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const [selectedId, setSelectedId] = useState<number | null>(() => {
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
     const stored = window.localStorage.getItem("ag.activeWorkspaceId");
     if (!stored) return null;
-    const parsed = Number(stored);
-    return Number.isFinite(parsed) ? parsed : null;
+    return stored;
   });
   const { data: rawWorkspaces = [], isLoading } = useQuery<Workspace[]>({
     queryKey: ["/api/workspaces"],
@@ -32,7 +31,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const activeWorkspaceId = selectedId ?? workspaces[0]?.id ?? null;
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
-  const setActiveWorkspaceId = (id: number) => setSelectedId(id);
+  const setActiveWorkspaceId = (id: string) => setSelectedId(id);
 
   useEffect(() => {
     if (!activeWorkspaceId) return;

@@ -6,6 +6,7 @@ import { storage } from "./storage";
 import { z } from "zod";
 import { hashPassword } from "./auth";
 import { randomBytes, createHash } from "crypto";
+import { fetchBrandLogoUrl } from "./gateway/brandfetch";
 import {
   registerSchema,
   loginSchema,
@@ -15,6 +16,10 @@ import {
   providerSchema,
   modelSchema,
   apiKeyCreateSchema,
+  apiKeyUpdateSchema,
+  featureCreateSchema,
+  featureUpdateSchema,
+  PLAN_LIMITS,
   type User,
   type PlanTier,
 } from "@shared/schema";
@@ -35,7 +40,7 @@ function safeUserPayload(u: User) {
 
 type LoginChallenge = {
   id: string;
-  userId: number;
+  userId: string;
   email: string;
   code: string;
   token: string;
@@ -93,15 +98,6 @@ function getPublicUrl(req: Request) {
   return `${proto}://${host}`.replace(/\/+$/, "");
 }
 
-const SUPPORTED_OPENAI_MODELS = new Set([
-  "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-4", "gpt-3.5-turbo",
-  "claude-sonnet-4-20250514", "claude-sonnet-4", "claude-3.5-sonnet",
-  "claude-3-haiku", "claude-opus-4",
-  "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-pro",
-  "deepseek-chat", "deepseek-reasoner",
-  "llama-3.3-70b", "llama-3.1-8b", "mixtral-8x7b",
-]);
-
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   const authRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -143,11 +139,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         emailVerificationExpiry: verificationExpiry,
         emailVerified: false,
       });
-
-      // Create default workspace
-      const workspace = await storage.createWorkspace(user.id, "Default");
-      // Create default API key
-      await storage.createApiKey(workspace.id, "Default Key");
 
       req.login(user, (err) => {
         if (err) return res.status(500).json({ message: "Login after register failed" });
@@ -318,7 +309,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   app.get("/api/config", (req, res) => {
-    return res.json({ publicUrl: getPublicUrl(req) });
+    return res.json({
+      publicUrl: getPublicUrl(req),
+      artificialAnalysisKey: process.env.ARTIFICIAL_ANALYSIS_KEY ?? process.env.VITE_ARTIFICIAL_ANALYSIS_KEY ?? null,
+    });
   });
 
   // ── Workspace routes ────────────────────────────────────────────────────
@@ -345,19 +339,28 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // ── API Keys ─────────────────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/api-keys", requireAuth, async (req, res) => {
     const user = req.user as User;
-    const workspaceId = Number(req.params.workspaceId);
-    if (!Number.isFinite(workspaceId)) return res.status(400).json({ message: "Invalid workspace id" });
+    const workspaceId = req.params.workspaceId as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
     const workspace = await storage.getWorkspaceById(workspaceId);
     if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
     const keys = await storage.listApiKeys(workspaceId);
-    return res.json(keys.map((k) => ({ id: k.id, keyPrefix: k.keyPrefix, name: k.name, lastUsedAt: k.lastUsedAt, createdAt: k.createdAt })));
+    return res.json(keys.map((k) => ({
+      id: k.id,
+      keyPrefix: k.keyPrefix,
+      name: k.name,
+      rateLimitRpm: k.rateLimitRpm,
+      monthlySpendLimit: k.monthlySpendLimit,
+      allowedIps: k.allowedIps,
+      lastUsedAt: k.lastUsedAt,
+      createdAt: k.createdAt,
+    })));
   });
 
   app.post("/api/workspaces/:workspaceId/api-keys", requireAuth, async (req, res) => {
     try {
       const user = req.user as User;
-      const workspaceId = Number(req.params.workspaceId);
-      if (!Number.isFinite(workspaceId)) return res.status(400).json({ message: "Invalid workspace id" });
+      const workspaceId = req.params.workspaceId as string;
+      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
       const workspace = await storage.getWorkspaceById(workspaceId);
       if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
       const { name } = apiKeyCreateSchema.parse(req.body);
@@ -371,13 +374,101 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.delete("/api/workspaces/:workspaceId/api-keys/:keyId", requireAuth, async (req, res) => {
     const user = req.user as User;
-    const workspaceId = Number(req.params.workspaceId);
-    const keyId = Number(req.params.keyId);
-    if (!Number.isFinite(workspaceId) || !Number.isFinite(keyId)) return res.status(400).json({ message: "Invalid id" });
+    const workspaceId = req.params.workspaceId as string;
+    const keyId = req.params.keyId as string;
+    if (!workspaceId || !keyId) return res.status(400).json({ message: "Invalid id" });
     const workspace = await storage.getWorkspaceById(workspaceId);
     if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
     await storage.deleteApiKey(workspaceId, keyId);
     return res.json({ message: "API key deleted" });
+  });
+
+  app.patch("/api/workspaces/:workspaceId/api-keys/:keyId", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      const keyId = req.params.keyId as string;
+      if (!workspaceId || !keyId) return res.status(400).json({ message: "Invalid id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const input = apiKeyUpdateSchema.parse(req.body);
+      const updates: Record<string, unknown> = {};
+      if (input.name !== undefined) updates.name = input.name;
+      if (input.rateLimitRpm !== undefined) updates.rateLimitRpm = input.rateLimitRpm;
+      if (input.monthlySpendLimit !== undefined) updates.monthlySpendLimit = input.monthlySpendLimit;
+      if (input.allowedIps !== undefined) updates.allowedIps = input.allowedIps;
+      const updated = await storage.updateApiKey(keyId, updates);
+      return res.json({
+        id: updated.id,
+        keyPrefix: updated.keyPrefix,
+        name: updated.name,
+        rateLimitRpm: updated.rateLimitRpm,
+        monthlySpendLimit: updated.monthlySpendLimit,
+        allowedIps: updated.allowedIps,
+        lastUsedAt: updated.lastUsedAt,
+        createdAt: updated.createdAt,
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      return res.status(500).json({ message: "Failed to update API key" });
+    }
+  });
+
+  // ── Features ──────────────────────────────────────────────────────────────
+  app.get("/api/workspaces/:workspaceId/features", requireAuth, async (req, res) => {
+    const user = req.user as User;
+    const workspaceId = req.params.workspaceId as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+    const workspace = await storage.getWorkspaceById(workspaceId);
+    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const features = await storage.listFeatures(workspaceId);
+    return res.json(features);
+  });
+
+  app.post("/api/workspaces/:workspaceId/features", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const input = featureCreateSchema.parse(req.body);
+      const existing = await storage.getFeatureByFeatureId(workspaceId, input.featureId);
+      if (existing) return res.status(400).json({ message: "Feature ID already exists in this workspace" });
+      const feature = await storage.createFeature(workspaceId, input);
+      return res.status(201).json(feature);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      return res.status(500).json({ message: "Failed to create feature" });
+    }
+  });
+
+  app.patch("/api/workspaces/:workspaceId/features/:featureDbId", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      const featureDbId = req.params.featureDbId as string;
+      if (!workspaceId || !featureDbId) return res.status(400).json({ message: "Invalid id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const input = featureUpdateSchema.parse(req.body);
+      const updated = await storage.updateFeature(featureDbId, input);
+      return res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      return res.status(500).json({ message: "Failed to update feature" });
+    }
+  });
+
+  app.delete("/api/workspaces/:workspaceId/features/:featureDbId", requireAuth, async (req, res) => {
+    const user = req.user as User;
+    const workspaceId = req.params.workspaceId as string;
+    const featureDbId = req.params.featureDbId as string;
+    if (!workspaceId || !featureDbId) return res.status(400).json({ message: "Invalid id" });
+    const workspace = await storage.getWorkspaceById(workspaceId);
+    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    await storage.deleteFeature(featureDbId);
+    return res.json({ message: "Feature deleted" });
   });
 
   // ── Providers ───────────────────────────────────────────────────────────
@@ -388,6 +479,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       name: p.name,
       displayName: p.displayName,
       baseUrl: p.baseUrl,
+      logoUrl: p.logoUrl,
       isEnabled: p.isEnabled,
       createdAt: p.createdAt,
     })));
@@ -395,9 +487,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post("/api/providers", requireAuth, async (req, res) => {
     try {
+      const user = req.user as User;
       const input = providerSchema.parse(req.body);
-      const provider = await storage.createProvider(input);
-      return res.status(201).json({ id: provider.id, name: provider.name, displayName: provider.displayName, baseUrl: provider.baseUrl, isEnabled: provider.isEnabled, createdAt: provider.createdAt });
+      const provider = await storage.createProvider({ ...input, createdById: user.id });
+      if (!provider.logoUrl) {
+        const logoUrl = await fetchBrandLogoUrl(provider.displayName || provider.name);
+        if (logoUrl) {
+          await storage.updateProvider(provider.id, { logoUrl });
+          provider.logoUrl = logoUrl;
+        }
+      }
+      return res.status(201).json({ id: provider.id, name: provider.name, displayName: provider.displayName, baseUrl: provider.baseUrl, logoUrl: provider.logoUrl, isEnabled: provider.isEnabled, createdAt: provider.createdAt });
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
       return res.status(500).json({ message: "Failed to create provider" });
@@ -405,24 +505,54 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   app.delete("/api/providers/:providerId", requireAuth, async (req, res) => {
-    const providerId = Number(req.params.providerId);
-    if (!Number.isFinite(providerId)) return res.status(400).json({ message: "Invalid provider id" });
+    const user = req.user as User;
+    const providerId = req.params.providerId as string;
+    if (!providerId) return res.status(400).json({ message: "Invalid provider id" });
+    const provider = await storage.getProviderById(providerId);
+    if (!provider) return res.status(404).json({ message: "Provider not found" });
+    if (provider.createdById && provider.createdById !== user.id) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
     await storage.deleteProvider(providerId);
     return res.json({ message: "Provider deleted" });
   });
 
   app.patch("/api/providers/:providerId", requireAuth, async (req, res) => {
     try {
-      const providerId = Number(req.params.providerId);
-      if (!Number.isFinite(providerId)) return res.status(400).json({ message: "Invalid provider id" });
+      const user = req.user as User;
+      const providerId = req.params.providerId as string;
+      if (!providerId) return res.status(400).json({ message: "Invalid provider id" });
       const provider = await storage.getProviderById(providerId);
       if (!provider) return res.status(404).json({ message: "Provider not found" });
-      const { isEnabled } = z.object({ isEnabled: z.boolean() }).parse(req.body);
-      const updated = await storage.updateProvider(providerId, { isEnabled });
-      return res.json({ id: updated.id, isEnabled: updated.isEnabled });
+      if (provider.createdById && provider.createdById !== user.id) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      const body = z.object({ isEnabled: z.boolean().optional(), logoUrl: z.string().optional().nullable() }).parse(req.body);
+      const updated = await storage.updateProvider(providerId, body);
+      return res.json({ id: updated.id, isEnabled: updated.isEnabled, logoUrl: updated.logoUrl });
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
       return res.status(500).json({ message: "Failed to update provider" });
+    }
+  });
+
+  app.post("/api/providers/:providerId/fetch-brand", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const providerId = req.params.providerId as string;
+      if (!providerId) return res.status(400).json({ message: "Invalid provider id" });
+      const provider = await storage.getProviderById(providerId);
+      if (!provider) return res.status(404).json({ message: "Provider not found" });
+      if (provider.createdById && provider.createdById !== user.id) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      const logoUrl = await fetchBrandLogoUrl(provider.displayName || provider.name);
+      if (logoUrl) {
+        await storage.updateProvider(providerId, { logoUrl });
+      }
+      return res.json({ logoUrl });
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to fetch brand info" });
     }
   });
 
@@ -436,6 +566,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       id: m.id,
       providerId: m.providerId,
       providerName: providerMap.get(m.providerId)?.displayName ?? "Unknown",
+      providerLogoUrl: providerMap.get(m.providerId)?.logoUrl ?? null,
       modelId: m.modelId,
       displayName: m.displayName,
       description: m.description,
@@ -449,10 +580,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post("/api/models", requireAuth, async (req, res) => {
     try {
+      const user = req.user as User;
       const input = modelSchema.parse(req.body);
       const existing = await storage.getModelByProviderModelId(input.providerId, input.modelId);
       if (existing) return res.status(400).json({ message: "Model already exists for this provider" });
-      const model = await storage.createModel(input);
+      const model = await storage.createModel({ ...input, createdById: user.id });
       return res.status(201).json(model);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -461,16 +593,28 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   app.delete("/api/models/:modelId", requireAuth, async (req, res) => {
-    const modelId = Number(req.params.modelId);
-    if (!Number.isFinite(modelId)) return res.status(400).json({ message: "Invalid model id" });
+    const user = req.user as User;
+    const modelId = req.params.modelId as string;
+    if (!modelId) return res.status(400).json({ message: "Invalid model id" });
+    const model = await storage.getModelById(modelId);
+    if (!model) return res.status(404).json({ message: "Model not found" });
+    if (model.createdById && model.createdById !== user.id) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
     await storage.deleteModel(modelId);
     return res.json({ message: "Model deleted" });
   });
 
   app.patch("/api/models/:modelId", requireAuth, async (req, res) => {
     try {
-      const modelId = Number(req.params.modelId);
-      if (!Number.isFinite(modelId)) return res.status(400).json({ message: "Invalid model id" });
+      const user = req.user as User;
+      const modelId = req.params.modelId as string;
+      if (!modelId) return res.status(400).json({ message: "Invalid model id" });
+      const model = await storage.getModelById(modelId);
+      if (!model) return res.status(404).json({ message: "Model not found" });
+      if (model.createdById && model.createdById !== user.id) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       const { isEnabled, isFeatured } = z.object({ isEnabled: z.boolean().optional(), isFeatured: z.boolean().optional() }).parse(req.body);
       const updates: Partial<any> = {};
       if (isEnabled !== undefined) updates.isEnabled = isEnabled;
@@ -486,8 +630,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // ── Usage / Dashboard ──────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/usage", requireAuth, async (req, res) => {
     const user = req.user as User;
-    const workspaceId = Number(req.params.workspaceId);
-    if (!Number.isFinite(workspaceId)) return res.status(400).json({ message: "Invalid workspace id" });
+    const workspaceId = req.params.workspaceId as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
     const workspace = await storage.getWorkspaceById(workspaceId);
     if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
     const days = Math.min(Math.max(Number(req.query.days || 30), 1), 365);
@@ -495,18 +639,134 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     return res.json({ workspace, days, ...stats });
   });
 
-  // ── V1 OpenAI-compatible API ────────────────────────────────────────────
-  app.get("/v1/models", async (req, res) => {
-    // API-key auth or session auth
-    const authHeader = req.headers.authorization;
-    let workspaceId: number | null = null;
+  app.get("/api/workspaces/:workspaceId/usage/logs", requireAuth, async (req, res) => {
+    const user = req.user as User;
+    const workspaceId = req.params.workspaceId as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+    const workspace = await storage.getWorkspaceById(workspaceId);
+    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const limit = Math.min(Math.max(Number(req.query.limit || 10), 1), 100);
+    const logs = await storage.getRecentUsageLogs(workspaceId, limit);
+    return res.json(logs);
+  });
 
+  // ── Cache ─────────────────────────────────────────────────────────────────
+  app.get("/api/workspaces/:workspaceId/cache", requireAuth, async (req, res) => {
+    const user = req.user as User;
+    const workspaceId = req.params.workspaceId as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+    const workspace = await storage.getWorkspaceById(workspaceId);
+    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const { cacheStats } = await import("./gateway/cache/index");
+    const stats = await cacheStats(workspaceId);
+    return res.json(stats);
+  });
+
+  app.delete("/api/workspaces/:workspaceId/cache", requireAuth, async (req, res) => {
+    const user = req.user as User;
+    const workspaceId = req.params.workspaceId as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+    const workspace = await storage.getWorkspaceById(workspaceId);
+    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const model = req.query.model as string | undefined;
+    const { cacheDelete } = await import("./gateway/cache/index");
+    await cacheDelete(workspaceId, model);
+    return res.json({ message: model ? `Cache cleared for model ${model}` : "Cache cleared" });
+  });
+
+  // ── V1 OpenAI-compatible API ────────────────────────────────────────────────
+
+  type V1Auth = { workspaceId: string; apiKeyId: string | null; keyHash: string | null };
+
+  async function authV1Request(req: Request, res: Response): Promise<V1Auth | null> {
+    const authHeader = req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {
       const rawKey = authHeader.slice(7).trim();
       const workspace = await storage.getWorkspaceByApiKey(rawKey);
-      if (!workspace) return res.status(401).json({ error: { message: "Invalid API key", type: "auth_error" } });
-      workspaceId = workspace.id;
+      if (!workspace) {
+        res.status(401).json({ error: { message: "Invalid API key", type: "auth_error" } });
+        return null;
+      }
+      const keyHash = createHash("sha256").update(rawKey).digest("hex");
+      const [keyRecord] = await import("drizzle-orm").then(async ({ eq: _eq }) => {
+        const { apiKeys: ak } = await import("@shared/schema");
+        const { db } = await import("./db");
+        return db.select({ id: ak.id }).from(ak).where(_eq(ak.keyHash, keyHash)).limit(1);
+      });
+      (req as any).keyHash = keyHash;
+      return { workspaceId: workspace.id, apiKeyId: keyRecord?.id ?? null, keyHash };
     }
+    if (req.isAuthenticated?.() && req.user) {
+      const user = req.user as User;
+      const workspaces = await storage.listWorkspaces(user.id);
+      if (workspaces.length === 0) {
+        res.status(401).json({ error: { message: "No workspace found", type: "auth_error" } });
+        return null;
+      }
+      return { workspaceId: workspaces[0].id, apiKeyId: null, keyHash: null };
+    }
+    res.status(401).json({ error: { message: "Authentication required", type: "auth_error" } });
+    return null;
+  }
+
+  const { checkKeyRateLimit, checkSpendQuota, checkIpAllowlist } = await import("./middleware/security");
+
+  async function checkPlanLimit(auth: V1Auth): Promise<{ allowed: boolean; message?: string }> {
+    const workspace = await storage.getWorkspaceById(auth.workspaceId);
+    if (!workspace) return { allowed: false, message: "Workspace not found" };
+    const user = await storage.getUserById(workspace.ownerId);
+    if (!user) return { allowed: false, message: "User not found" };
+
+    const planLimit = PLAN_LIMITS[user.plan as PlanTier];
+    if (!planLimit) return { allowed: false, message: "Invalid plan" };
+
+    const monthlyRequests = await storage.getUserMonthlyRequestCount(user.id);
+    if (monthlyRequests >= planLimit.requestsPerMonth) {
+      return {
+        allowed: false,
+        message: `Monthly request limit of ${planLimit.requestsPerMonth.toLocaleString()} reached on your ${user.plan} plan. Upgrade your plan at /settings/billing to continue.`,
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  async function v1Proxy(req: Request, res: Response, handler: (auth: V1Auth) => Promise<void>) {
+    const auth = await authV1Request(req, res);
+    if (!auth) return;
+    const planCheck = await checkPlanLimit(auth);
+    if (!planCheck.allowed) {
+      res.status(429).json({ error: { message: planCheck.message, type: "quota_error" } });
+      return;
+    }
+    await checkKeyRateLimit(req, res, async () => {
+      await checkSpendQuota(req, res, async () => {
+        await checkIpAllowlist(req, res, async () => {
+          try {
+            await handler(auth);
+          } catch (err: any) {
+            console.error("[v1] error:", err);
+            if (!res.headersSent) {
+              res.status(500).json({ error: { message: err?.message || "Internal gateway error", type: "server_error" } });
+            }
+          }
+        });
+      });
+    });
+  }
+
+  function getRawBody(req: Request): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => resolve(Buffer.concat(chunks)));
+      req.on("error", reject);
+    });
+  }
+
+  app.get("/v1/models", async (req, res) => {
+    const auth = await authV1Request(req, res);
+    if (!auth) return;
 
     const allModels = await storage.listModels(false);
     const allProviders = await storage.listProviders();
@@ -523,67 +783,300 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       context_length: m.contextLength,
     }));
 
-    // Also include supported built-in models
-    for (const modelId of Array.from(SUPPORTED_OPENAI_MODELS)) {
-      if (!openaiFormatted.find((m) => m.id === modelId)) {
-        openaiFormatted.push({
-          id: modelId,
-          object: "model",
-          created: Math.floor(Date.now() / 1000),
-          owned_by: "artificial-gateway",
-          permission: [],
-          pricing: { prompt: 0, completion: 0 },
-          context_length: 128000,
-        });
-      }
-    }
+    return res.json({ object: "list", data: openaiFormatted });
+  });
 
-    return res.json({
-      object: "list",
-      data: openaiFormatted,
+  // ── Chat ──────────────────────────────────────────────────────────────────
+
+  app.post("/v1/chat/completions", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const body = req.body as Record<string, unknown>;
+      const modelName = typeof body.model === "string" ? body.model : "gpt-4o-mini";
+      const featureId = typeof body.feature_id === "string" ? body.feature_id.trim() : undefined;
+
+      const { resolveAndRoute } = await import("./gateway/router");
+      await resolveAndRoute(modelName, body, res, auth.workspaceId, auth.apiKeyId, featureId);
     });
   });
 
-  app.post("/v1/chat/completions", async (req, res) => {
-    // Authenticate via API key
-    const authHeader = req.headers.authorization;
-    let workspaceId: number | null = null;
-    let apiKeyId: number | null = null;
+  // ── Images ────────────────────────────────────────────────────────────────
 
-    if (authHeader?.startsWith("Bearer ")) {
-      const rawKey = authHeader.slice(7).trim();
-      const workspace = await storage.getWorkspaceByApiKey(rawKey);
-      if (!workspace) return res.status(401).json({ error: { message: "Invalid API key", type: "auth_error" } });
-      workspaceId = workspace.id;
-      const keyHash = createHash("sha256").update(rawKey).digest("hex");
-      const [keyRecord] = await import("drizzle-orm").then(async ({ eq: _eq }) => {
-        const { apiKeys: ak } = await import("@shared/schema");
-        const { db } = await import("./db");
-        return db.select({ id: ak.id }).from(ak).where(_eq(ak.keyHash, keyHash)).limit(1);
-      });
-      apiKeyId = keyRecord?.id ?? null;
-    } else if (req.isAuthenticated?.() && req.user) {
-      const user = req.user as User;
-      const workspaces = await storage.listWorkspaces(user.id);
-      workspaceId = workspaces[0]?.id ?? null;
+  async function resolveImageProvider(model: string | undefined) {
+    const modelName = model || "dall-e-3";
+    const { db } = await import("./db");
+    const { eq, and } = await import("drizzle-orm");
+    const { models: m, providers: p } = await import("@shared/schema");
+    const rows = await db
+      .select({ baseUrl: p.baseUrl, apiKey: p.apiKey, providerName: p.name })
+      .from(m).innerJoin(p, eq(m.providerId, p.id))
+      .where(and(eq(m.modelId, modelName), eq(p.isEnabled, true), eq(m.isEnabled, true)))
+      .limit(1);
+    if (rows.length > 0) return { baseUrl: rows[0].baseUrl, apiKey: rows[0].apiKey, apiFormat: rows[0].providerName };
+    if (modelName.startsWith("dall-e") || modelName.startsWith("gpt")) {
+      const key = process.env.UPSTREAM_OPENAI_API_KEY;
+      if (key) return { baseUrl: process.env.UPSTREAM_OPENAI_BASE_URL || "https://api.openai.com/v1", apiKey: key, apiFormat: "openai" };
     }
-
-    if (!workspaceId) {
-      return res.status(401).json({ error: { message: "Authentication required", type: "auth_error" } });
+    if (modelName.startsWith("stable-") || modelName.startsWith("sd")) {
+      const key = process.env.UPSTREAM_STABILITY_API_KEY;
+      if (key) return { baseUrl: "https://api.stability.ai", apiKey: key, apiFormat: "stability" };
     }
+    return null;
+  }
 
-    try {
+  app.post("/v1/images/generations", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
       const body = req.body as Record<string, unknown>;
-      const modelName = typeof body.model === "string" ? body.model : "gpt-4o-mini";
-
-      const { resolveAndRoute } = await import("./gateway/router");
-      await resolveAndRoute(modelName, body, res, workspaceId, apiKeyId);
-    } catch (err) {
-      console.error("[v1/chat/completions] error:", err);
-      if (!res.headersSent) {
-        return res.status(500).json({ error: { message: "Internal gateway error", type: "server_error" } });
+      const modelName = String(body.model || "dall-e-3");
+      const featureId = typeof body.feature_id === "string" ? body.feature_id.trim() : undefined;
+      const provider = await resolveImageProvider(modelName);
+      if (!provider) {
+        res.status(400).json({ error: { message: `Unsupported image model: ${modelName}`, type: "invalid_model" } });
+        return;
       }
-    }
+      let upRes: globalThis.Response;
+      if (provider.apiFormat === "stability") {
+        const { callStabilityImageGeneration, normalizeStabilityResponse } = await import("./gateway/adapters/stability-images");
+        upRes = await callStabilityImageGeneration(provider.apiKey, body);
+        if (upRes.ok) {
+          const raw = await upRes.json();
+          const normalized = normalizeStabilityResponse(raw);
+          setImmediate(() => storage.logUsage({ workspaceId: auth.workspaceId, apiKeyId: auth.apiKeyId ?? undefined, providerId: "", modelName, promptTokens: 0, completionTokens: 0, totalTokens: 0, costUsd: 0.04, status: 200, featureId }).catch(() => {}));
+          res.json(normalized);
+          return;
+        }
+      } else {
+        const { callOpenAIImageGeneration } = await import("./gateway/adapters/openai-images");
+        upRes = await callOpenAIImageGeneration(provider.baseUrl, provider.apiKey, body);
+        if (upRes.ok) {
+          const raw = await upRes.json();
+          setImmediate(() => storage.logUsage({ workspaceId: auth.workspaceId, apiKeyId: auth.apiKeyId ?? undefined, providerId: "", modelName, promptTokens: 0, completionTokens: 0, totalTokens: 0, costUsd: 0.04, status: 200, featureId }).catch(() => {}));
+          res.json(raw);
+          return;
+        }
+      }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Image generation failed", type: "provider_error" } });
+    });
+  });
+
+  app.post("/v1/images/edits", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveImageProvider("dall-e-2");
+      if (!provider) { res.status(400).json({ error: { message: "No image provider configured", type: "config_error" } }); return; }
+      const rawBody = await getRawBody(req);
+      const { callOpenAIImageEdit } = await import("./gateway/adapters/openai-images");
+      const upRes = await callOpenAIImageEdit(provider.baseUrl, provider.apiKey, rawBody, req.headers["content-type"] || "");
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Image edit failed", type: "provider_error" } });
+    });
+  });
+
+  app.post("/v1/images/variations", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveImageProvider("dall-e-2");
+      if (!provider) { res.status(400).json({ error: { message: "No image provider configured", type: "config_error" } }); return; }
+      const rawBody = await getRawBody(req);
+      const { callOpenAIImageVariation } = await import("./gateway/adapters/openai-images");
+      const upRes = await callOpenAIImageVariation(provider.baseUrl, provider.apiKey, rawBody, req.headers["content-type"] || "");
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Image variation failed", type: "provider_error" } });
+    });
+  });
+
+  // ── Audio ──────────────────────────────────────────────────────────────────
+
+  async function resolveOpenAIProvider() {
+    const key = process.env.UPSTREAM_OPENAI_API_KEY;
+    if (key) return { baseUrl: process.env.UPSTREAM_OPENAI_BASE_URL || "https://api.openai.com/v1", apiKey: key };
+    const { db } = await import("./db");
+    const { eq } = await import("drizzle-orm");
+    const { providers: p } = await import("@shared/schema");
+    const [row] = await db.select({ baseUrl: p.baseUrl, apiKey: p.apiKey }).from(p).where(eq(p.name, "openai")).limit(1);
+    return row || null;
+  }
+
+  app.post("/v1/audio/transcriptions", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "No audio provider configured", type: "config_error" } }); return; }
+      const rawBody = await getRawBody(req);
+      const { callOpenAIAudioTranscription } = await import("./gateway/adapters/openai-audio");
+      const upRes = await callOpenAIAudioTranscription(provider.baseUrl, provider.apiKey, rawBody, req.headers["content-type"] || "");
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Transcription failed", type: "provider_error" } });
+    });
+  });
+
+  app.post("/v1/audio/translations", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "No audio provider configured", type: "config_error" } }); return; }
+      const rawBody = await getRawBody(req);
+      const { callOpenAIAudioTranslation } = await import("./gateway/adapters/openai-audio");
+      const upRes = await callOpenAIAudioTranslation(provider.baseUrl, provider.apiKey, rawBody, req.headers["content-type"] || "");
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Translation failed", type: "provider_error" } });
+    });
+  });
+
+  app.post("/v1/audio/speech", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const body = req.body as Record<string, unknown>;
+      const voice = String(body.voice || "alloy");
+      const input = String(body.input || "");
+      const modelName = String(body.model || "tts-1");
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "No TTS provider configured", type: "config_error" } }); return; }
+
+      if (body.elevenlabs === true || modelName.startsWith("eleven")) {
+        const key = process.env.UPSTREAM_ELEVENLABS_API_KEY;
+        if (!key) { res.status(400).json({ error: { message: "ElevenLabs API key not configured", type: "config_error" } }); return; }
+        const { callElevenLabsTTS } = await import("./gateway/adapters/elevenlabs-audio");
+        const upRes = await callElevenLabsTTS(key, voice, input, modelName);
+        if (!upRes.ok) {
+          const errBody = await upRes.json().catch(() => ({}));
+          res.status(upRes.status).json({ error: { message: (errBody as any)?.detail?.message || "TTS failed", type: "provider_error" } });
+          return;
+        }
+        const audioBuffer = await upRes.arrayBuffer();
+        res.setHeader("Content-Type", upRes.headers.get("Content-Type") || "audio/mpeg");
+        res.send(Buffer.from(audioBuffer));
+        return;
+      }
+
+      const { callOpenAIAudioSpeech } = await import("./gateway/adapters/openai-audio");
+      const upRes = await callOpenAIAudioSpeech(provider.baseUrl, provider.apiKey, body);
+      if (upRes.ok) {
+        res.setHeader("Content-Type", upRes.headers.get("Content-Type") || "audio/mpeg");
+        const audioBuffer = await upRes.arrayBuffer();
+        res.send(Buffer.from(audioBuffer));
+        return;
+      }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "TTS failed", type: "provider_error" } });
+    });
+  });
+
+  // ── Embeddings ──────────────────────────────────────────────────────────────
+
+  app.post("/v1/embeddings", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const body = req.body as Record<string, unknown>;
+      const modelName = String(body.model || "text-embedding-3-small");
+      const featureId = typeof body.feature_id === "string" ? body.feature_id.trim() : undefined;
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "No provider configured for embeddings", type: "config_error" } }); return; }
+      const { callOpenAIEmbedding } = await import("./gateway/adapters/openai-embeddings");
+      const upRes = await callOpenAIEmbedding(provider.baseUrl, provider.apiKey, body);
+      if (upRes.ok) {
+        const raw = await upRes.json() as Record<string, unknown>;
+        const usage = raw.usage as any || {};
+        setImmediate(() => storage.logUsage({ workspaceId: auth.workspaceId, apiKeyId: auth.apiKeyId ?? undefined, providerId: "", modelName, promptTokens: usage.prompt_tokens || 0, completionTokens: 0, totalTokens: usage.total_tokens || 0, costUsd: (usage.prompt_tokens || 0) * 0.0000001, status: 200, featureId }).catch(() => {}));
+        res.json(raw);
+        return;
+      }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Embedding failed", type: "provider_error" } });
+    });
+  });
+
+  // ── Moderations ────────────────────────────────────────────────────────────
+
+  app.post("/v1/moderations", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const body = req.body as Record<string, unknown>;
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "Moderation requires OpenAI provider", type: "config_error" } }); return; }
+      const url = `${provider.baseUrl.replace(/\/+$/, "")}/moderations`;
+      const upRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${provider.apiKey}` },
+        body: JSON.stringify(body),
+      });
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Moderation failed", type: "provider_error" } });
+    });
+  });
+
+  // ── Files ──────────────────────────────────────────────────────────────────
+
+  app.get("/v1/files", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "File API requires OpenAI provider", type: "config_error" } }); return; }
+      const upRes = await fetch(`${provider.baseUrl.replace(/\/+$/, "")}/files`, {
+        headers: { "Authorization": `Bearer ${provider.apiKey}` },
+      });
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Failed to list files", type: "provider_error" } });
+    });
+  });
+
+  app.post("/v1/files", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "File API requires OpenAI provider", type: "config_error" } }); return; }
+      const rawBody = await getRawBody(req);
+      const upRes = await fetch(`${provider.baseUrl.replace(/\/+$/, "")}/files`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${provider.apiKey}`, "Content-Type": req.headers["content-type"] || "" },
+        body: rawBody,
+      });
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "File upload failed", type: "provider_error" } });
+    });
+  });
+
+  app.get("/v1/files/:fileId", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "File API requires OpenAI provider", type: "config_error" } }); return; }
+      const upRes = await fetch(`${provider.baseUrl.replace(/\/+$/, "")}/files/${req.params.fileId}`, {
+        headers: { "Authorization": `Bearer ${provider.apiKey}` },
+      });
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Failed to get file", type: "provider_error" } });
+    });
+  });
+
+  app.delete("/v1/files/:fileId", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "File API requires OpenAI provider", type: "config_error" } }); return; }
+      const upRes = await fetch(`${provider.baseUrl.replace(/\/+$/, "")}/files/${req.params.fileId}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${provider.apiKey}` },
+      });
+      if (upRes.ok) { res.json(await upRes.json()); return; }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Failed to delete file", type: "provider_error" } });
+    });
+  });
+
+  app.get("/v1/files/:fileId/content", async (req, res) => {
+    await v1Proxy(req, res, async (auth) => {
+      const provider = await resolveOpenAIProvider();
+      if (!provider) { res.status(400).json({ error: { message: "File API requires OpenAI provider", type: "config_error" } }); return; }
+      const upRes = await fetch(`${provider.baseUrl.replace(/\/+$/, "")}/files/${req.params.fileId}/content`, {
+        headers: { "Authorization": `Bearer ${provider.apiKey}` },
+      });
+      if (upRes.ok) {
+        const buffer = await upRes.arrayBuffer();
+        res.setHeader("Content-Type", upRes.headers.get("Content-Type") || "application/octet-stream");
+        res.send(Buffer.from(buffer));
+        return;
+      }
+      const errBody = await upRes.json().catch(() => ({}));
+      res.status(upRes.status).json({ error: { message: (errBody as any)?.error?.message || "Failed to get file content", type: "provider_error" } });
+    });
   });
 
   // ── Gateway health endpoint ────────────────────────────────────────────────
@@ -598,6 +1091,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         providerId: p.id,
         name: p.name,
         displayName: p.displayName,
+        logoUrl: p.logoUrl,
         isEnabled: p.isEnabled,
         state: snap?.state ?? "closed",
         p99LatencyMs: snap?.p99LatencyMs ?? 0,
@@ -610,10 +1104,60 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     return res.json(result);
   });
 
+  // ── SDK download endpoints ──────────────────────────────────────────────────
+  const SDK_DIST = new URL("../sdk/dist", import.meta.url).pathname;
+
+  app.get("/api/sdk/download", async (_req, res) => {
+    try {
+      const { readFileSync, existsSync } = await import("fs");
+      const tgzPath = `${SDK_DIST}/artificial-gateway-1.1.26.tgz`;
+      const esmPath = `${SDK_DIST}/artificial-gateway.mjs`;
+      const dtsPath = `${SDK_DIST}/artificial-gateway.d.ts`;
+      return res.json({
+        version: "1.1.26",
+        npm: existsSync(tgzPath) ? `/api/sdk/download.tgz` : null,
+        esm: existsSync(esmPath) ? `/api/sdk/download.mjs` : null,
+        types: existsSync(dtsPath) ? `/api/sdk/download.d.ts` : null,
+      });
+    } catch (err) {
+      return res.status(500).json({ message: "SDK not built yet" });
+    }
+  });
+
+  app.get("/api/sdk/download.tgz", async (_req, res) => {
+    const { readFileSync, existsSync } = await import("fs");
+    const p = `${SDK_DIST}/artificial-gateway-1.1.26.tgz`;
+    if (!existsSync(p)) return res.status(404).json({ message: "SDK package not found" });
+    const buf = readFileSync(p);
+    res.setHeader("Content-Type", "application/gzip");
+    res.setHeader("Content-Disposition", "attachment; filename=artificial-gateway-1.1.26.tgz");
+    return res.send(buf);
+  });
+
+  app.get("/api/sdk/download.mjs", async (_req, res) => {
+    const { readFileSync, existsSync } = await import("fs");
+    const p = `${SDK_DIST}/artificial-gateway.mjs`;
+    if (!existsSync(p)) return res.status(404).json({ message: "SDK not found" });
+    const buf = readFileSync(p, "utf-8");
+    res.setHeader("Content-Type", "text/javascript");
+    res.setHeader("Content-Disposition", "attachment; filename=artificial-gateway.mjs");
+    return res.send(buf);
+  });
+
+  app.get("/api/sdk/download.d.ts", async (_req, res) => {
+    const { readFileSync, existsSync } = await import("fs");
+    const p = `${SDK_DIST}/artificial-gateway.d.ts`;
+    if (!existsSync(p)) return res.status(404).json({ message: "Types not found" });
+    const buf = readFileSync(p, "utf-8");
+    res.setHeader("Content-Type", "text/plain");
+    res.setHeader("Content-Disposition", "attachment; filename=artificial-gateway.d.ts");
+    return res.send(buf);
+  });
+
   // ── SDK snippet endpoint ───────────────────────────────────────────────────
   app.get("/api/workspaces/:id/sdk-snippet", requireAuth, async (req, res) => {
-    const workspaceId = Number(req.params.id);
-    if (!Number.isFinite(workspaceId)) return res.status(400).json({ message: "Invalid workspace ID" });
+    const workspaceId = req.params.id as string;
+    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace ID" });
 
     const workspace = await storage.getWorkspaceById(workspaceId);
     if (!workspace) return res.status(404).json({ message: "Workspace not found" });
@@ -623,53 +1167,163 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
     const publicUrl = getPublicUrl(req);
     const { toCodeSnippet } = await import("./gateway/sdk");
-    return res.json({ snippet: toCodeSnippet("YOUR_API_KEY", publicUrl), baseUrl: publicUrl });
+    return res.json({
+      snippet: toCodeSnippet("YOUR_API_KEY", publicUrl),
+      baseUrl: publicUrl,
+      sdkVersion: "1.1.26",
+      sdkDownloadUrl: `/api/sdk/download`,
+    });
   });
 
   // ── Playground conversations ────────────────────────────────────────────
   const { conversations, messages } = await import("@shared/models/chat");
 
   app.get("/api/conversations", requireAuth, async (req, res) => {
+    const user = req.user as User;
     const { db } = await import("./db");
-    const { desc: _desc } = await import("drizzle-orm");
-    const convs = await db.select().from(conversations).orderBy(_desc(conversations.createdAt));
+    const { desc: _desc, eq: _eq } = await import("drizzle-orm");
+    const convs = await db
+      .select()
+      .from(conversations)
+      .where(_eq(conversations.userId, user.id))
+      .orderBy(_desc(conversations.createdAt));
     return res.json(convs);
   });
 
   app.post("/api/conversations", requireAuth, async (req, res) => {
+    const user = req.user as User;
     const { db } = await import("./db");
     const body = z.object({ title: z.string().max(200).default("New conversation") }).parse(req.body);
-    const [conv] = await db.insert(conversations).values({ title: body.title }).returning();
+    const [conv] = await db.insert(conversations).values({ title: body.title, userId: user.id }).returning();
     return res.status(201).json(conv);
   });
 
   app.get("/api/conversations/:id/messages", requireAuth, async (req, res) => {
+    const user = req.user as User;
     const { db } = await import("./db");
-    const { asc: _asc, eq: _eq } = await import("drizzle-orm");
-    const convId = Number(req.params.id);
-    if (!Number.isFinite(convId)) return res.status(400).json({ message: "Invalid id" });
-    const msgs = await db.select().from(messages).where(_eq(messages.conversationId, convId)).orderBy(_asc(messages.createdAt));
+    const { asc: _asc, eq: _eq, and: _and } = await import("drizzle-orm");
+    const convId = req.params.id as string;
+    if (!convId) return res.status(400).json({ message: "Invalid id" });
+    const [conv] = await db
+      .select({ id: conversations.id })
+      .from(conversations)
+      .where(_and(_eq(conversations.id, convId), _eq(conversations.userId, user.id)))
+      .limit(1);
+    if (!conv) return res.status(404).json({ message: "Conversation not found" });
+    const msgs = await db
+      .select()
+      .from(messages)
+      .where(_eq(messages.conversationId, convId))
+      .orderBy(_asc(messages.createdAt));
     return res.json(msgs);
   });
 
   app.post("/api/conversations/:id/messages", requireAuth, async (req, res) => {
+    const user = req.user as User;
     const { db } = await import("./db");
-    const { eq: _eq } = await import("drizzle-orm");
-    const convId = Number(req.params.id);
-    if (!Number.isFinite(convId)) return res.status(400).json({ message: "Invalid id" });
+    const { eq: _eq, and: _and } = await import("drizzle-orm");
+    const convId = req.params.id as string;
+    if (!convId) return res.status(400).json({ message: "Invalid id" });
+    const [conv] = await db
+      .select({ id: conversations.id })
+      .from(conversations)
+      .where(_and(_eq(conversations.id, convId), _eq(conversations.userId, user.id)))
+      .limit(1);
+    if (!conv) return res.status(404).json({ message: "Conversation not found" });
     const body = z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1) }).parse(req.body);
     const [msg] = await db.insert(messages).values({ conversationId: convId, role: body.role, content: body.content }).returning();
     return res.status(201).json(msg);
   });
 
   app.delete("/api/conversations/:id", requireAuth, async (req, res) => {
+    const user = req.user as User;
     const { db } = await import("./db");
-    const { eq: _eq } = await import("drizzle-orm");
-    const convId = Number(req.params.id);
-    if (!Number.isFinite(convId)) return res.status(400).json({ message: "Invalid id" });
+    const { eq: _eq, and: _and } = await import("drizzle-orm");
+    const convId = req.params.id as string;
+    if (!convId) return res.status(400).json({ message: "Invalid id" });
+    const [conv] = await db
+      .select({ id: conversations.id })
+      .from(conversations)
+      .where(_and(_eq(conversations.id, convId), _eq(conversations.userId, user.id)))
+      .limit(1);
+    if (!conv) return res.status(404).json({ message: "Conversation not found" });
     await db.delete(messages).where(_eq(messages.conversationId, convId));
     await db.delete(conversations).where(_eq(conversations.id, convId));
     return res.json({ message: "Conversation deleted" });
+  });
+
+  // ── Public brand logos (no auth) ──────────────────────────────────────
+  const BRAND_DOMAINS: Record<string, string> = {
+    openai: "openai.com",
+    anthropic: "anthropic.com",
+    google: "google.com",
+    deepmind: "deepmind.google",
+    mistral: "mistral.ai",
+    "xai": "x.ai",
+    "liquid ai": "liquid.ai",
+    qwen: "alibaba.com",
+    moonshot: "kimi.moonshot.cn",
+    elevenlabs: "elevenlabs.io",
+    minimax: "minimaxi.com",
+    "stability ai": "stability.ai",
+    meta: "meta.com",
+    deepseek: "deepseek.com",
+  };
+
+  app.get("/api/benchmarks", async (_req, res) => {
+    try {
+      const response = await fetch(
+        "https://datasets-server.huggingface.co/rows?dataset=open-llm-leaderboard%2Fresults&config=default&split=train",
+        { headers: { Accept: "application/json" } },
+      );
+      if (!response.ok) throw new Error(`HF API error: ${response.status}`);
+
+      const body = await response.json();
+      const rows = body?.rows ?? [];
+
+      const benchmarks = rows
+        .map((r: any) => r.row)
+        .filter((r: any) => r?.model && r?.average)
+        .map((r: any) => ({
+          model: r.model,
+          provider: r.organization ?? null,
+          average: r.average ?? null,
+          mmlu_pro: r.mmlu_pro ?? null,
+          gpqa: r.gpqa ?? null,
+          musr: r.musr ?? null,
+          math: r.math ?? null,
+          humaneval: r.humaneval ?? null,
+          ifeval: r.ifeval ?? null,
+        }))
+        .sort((a: any, b: any) => (b.average ?? 0) - (a.average ?? 0));
+
+      res.json(benchmarks);
+    } catch (err) {
+      res.status(502).json({ message: "Failed to fetch benchmark data" });
+    }
+  });
+
+  app.get("/api/brands", async (_req, res) => {
+    try {
+      const providers = await storage.listProviders();
+      const dbLogos = new Map<string, string>();
+      for (const p of providers) {
+        if (p.logoUrl) {
+          dbLogos.set(p.name.toLowerCase(), p.logoUrl);
+          dbLogos.set(p.displayName.toLowerCase(), p.logoUrl);
+        }
+      }
+
+      const brands = Object.entries(BRAND_DOMAINS).map(([name, domain]) => {
+        const key = name.toLowerCase();
+        const logoUrl = dbLogos.get(key) || `https://img.brandfetch.io/${domain}?w=128&h=128&fit=crop&c=1`;
+        return { name: name.charAt(0).toUpperCase() + name.slice(1), logoUrl };
+      });
+
+      return res.json(brands);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to fetch brands" });
+    }
   });
 
   return httpServer;

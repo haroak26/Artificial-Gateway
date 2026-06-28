@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { Plus, Copy, Trash2, KeyRound, Code2, Check } from "lucide-react";
+import {
+  Plus, Copy, Trash2, KeyRound, Code2, Check,
+  Download, Package, FileJson, FileType,
+  ChevronDown,
+} from "lucide-react";
 import { TextInput } from "@/components/text-input";
+import { apiUrl } from "@/lib/utils";
 import {
   Container,
   Section,
@@ -61,14 +66,19 @@ export default function ApiKeys() {
     enabled: !!activeWorkspaceId,
   });
 
-  const { data: snippetData } = useQuery<{ snippet: string }>({
+  const { data: snippetData } = useQuery<{
+    snippet: string;
+    baseUrl?: string;
+    sdkVersion?: string;
+    sdkDownloadUrl?: string;
+  }>({
     queryKey: [`/api/workspaces/${activeWorkspaceId}/sdk-snippet`],
     enabled: !!activeWorkspaceId,
   });
 
   const createKey = useMutation({
     mutationFn: async (name: string) => {
-      const res = await fetch(`/api/workspaces/${activeWorkspaceId}/api-keys`, {
+      const res = await fetch(apiUrl(`/api/workspaces/${activeWorkspaceId}/api-keys`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -85,8 +95,8 @@ export default function ApiKeys() {
   });
 
   const deleteKey = useMutation({
-    mutationFn: async (keyId: number) => {
-      const res = await fetch(`/api/workspaces/${activeWorkspaceId}/api-keys/${keyId}`, {
+    mutationFn: async (keyId: string) => {
+      const res = await fetch(apiUrl(`/api/workspaces/${activeWorkspaceId}/api-keys/${keyId}`), {
         method: "DELETE",
         credentials: "include",
       });
@@ -240,15 +250,39 @@ export default function ApiKeys() {
               title="SDK Quick Start"
               icon={<Code2 className="h-3.5 w-3.5" />}
               action={
-                <button
-                  type="button"
-                  data-testid="button-copy-sdk-snippet"
-                  onClick={copySnippet}
-                  className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
-                  {copied ? "Copied!" : "Copy"}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {snippetData?.sdkDownloadUrl && (
+                    <a
+                      href={`${snippetData.sdkDownloadUrl}.mjs`}
+                      download
+                      data-testid="button-download-sdk-esm"
+                      className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Download className="h-3 w-3" />
+                      ESM
+                    </a>
+                  )}
+                  {snippetData?.sdkDownloadUrl && (
+                    <a
+                      href={`${snippetData.sdkDownloadUrl}.tgz`}
+                      download
+                      data-testid="button-download-sdk-tgz"
+                      className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Package className="h-3 w-3" />
+                      npm
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="button-copy-sdk-snippet"
+                    onClick={copySnippet}
+                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                    {copied ? "Copied!" : "Copy"}
+                  </button>
+                </div>
               }
               code={snippetTokens}
             />

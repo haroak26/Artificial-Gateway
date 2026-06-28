@@ -13,6 +13,21 @@ const httpServer = createServer(app);
 const trustProxySetting = process.env.TRUST_PROXY ?? "1";
 app.set("trust proxy", trustProxySetting);
 
+const corsOrigin = process.env.CORS_ORIGIN;
+
+if (corsOrigin) {
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", corsOrigin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(204);
+    }
+    next();
+  });
+}
+
 declare module "http" {
   interface IncomingMessage {
     rawBody: unknown;
@@ -41,6 +56,7 @@ app.use(
     cookie: {
       secure: process.env.NODE_ENV === "production",
       httpOnly: true,
+      sameSite: corsOrigin ? "none" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
     store: new MemStore({ checkPeriod: 86400000 }),
@@ -78,6 +94,22 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
+  const { pool } = await import("./db");
+  const { db } = await import("./db");
+  const { semanticCache } = await import("@shared/schema");
+
+  pool.query("CREATE EXTENSION IF NOT EXISTS vector").catch((err: Error) => {
+    console.error("[startup] Failed to create vector extension (pgvector may not be installed):", err.message);
+  });
+  const { lt } = await import("drizzle-orm");
+  setInterval(async () => {
+    try {
+      await db.delete(semanticCache).where(lt(semanticCache.expiresAt, new Date()));
+    } catch (err) {
+      console.error("[cache] cleanup error:", err);
+    }
+  }, 5 * 60 * 1000).unref();
+
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
@@ -87,7 +119,9 @@ app.use((req, res, next) => {
   });
 
   if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
+    if (!corsOrigin) {
+      serveStatic(app);
+    }
   } else {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);

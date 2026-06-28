@@ -22,7 +22,7 @@ export function PageHeader({
 }) {
   return (
     <div>
-      <Container width={width} className={cn("py-5 md:py-6", className)}>
+        <Container width={width} className={cn("pt-8 md:pt-10 pb-5 md:pb-6", className)}>
         {back && <div className="mb-4">{back}</div>}
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div>

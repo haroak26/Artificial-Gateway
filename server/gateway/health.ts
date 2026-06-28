@@ -16,9 +16,9 @@ const COOLDOWN_MS = 30_000;
 const WINDOW_MS = 3_600_000;
 const MAX_LATENCY_SAMPLES = 100;
 
-const providerStats = new Map<number, ProviderStats>();
+const providerStats = new Map<string, ProviderStats>();
 
-function getStats(providerId: number): ProviderStats {
+function getStats(providerId: string): ProviderStats {
   if (!providerStats.has(providerId)) {
     providerStats.set(providerId, {
       state: "closed",
@@ -44,7 +44,7 @@ function maybeResetWindow(stats: ProviderStats): void {
   }
 }
 
-export function isAvailable(providerId: number): boolean {
+export function isAvailable(providerId: string): boolean {
   const stats = getStats(providerId);
   if (stats.state === "closed") return true;
   if (stats.state === "open") {
@@ -57,7 +57,7 @@ export function isAvailable(providerId: number): boolean {
   return true;
 }
 
-export function recordSuccess(providerId: number, latencyMs: number): void {
+export function recordSuccess(providerId: string, latencyMs: number): void {
   const stats = getStats(providerId);
   maybeResetWindow(stats);
   stats.failures = 0;
@@ -72,7 +72,7 @@ export function recordSuccess(providerId: number, latencyMs: number): void {
   }
 }
 
-export function recordFailure(providerId: number): void {
+export function recordFailure(providerId: string): void {
   const stats = getStats(providerId);
   maybeResetWindow(stats);
   stats.failures += 1;
@@ -97,14 +97,14 @@ function score(stats: ProviderStats): number {
   return errorRate * 1000 + p99;
 }
 
-export function getRankedProviders(providerIds: number[]): number[] {
+export function getRankedProviders(providerIds: string[]): string[] {
   return providerIds
     .filter((id) => isAvailable(id))
     .sort((a, b) => score(getStats(a)) - score(getStats(b)));
 }
 
 export interface ProviderHealthSnapshot {
-  providerId: number;
+  providerId: string;
   state: CircuitState;
   p99LatencyMs: number;
   errorRate: number;
@@ -112,8 +112,8 @@ export interface ProviderHealthSnapshot {
   errorCount: number;
 }
 
-export function getAllHealthSnapshots(): Map<number, ProviderHealthSnapshot> {
-  const result = new Map<number, ProviderHealthSnapshot>();
+export function getAllHealthSnapshots(): Map<string, ProviderHealthSnapshot> {
+  const result = new Map<string, ProviderHealthSnapshot>();
   providerStats.forEach((stats, providerId) => {
     result.set(providerId, {
       providerId,
@@ -127,7 +127,7 @@ export function getAllHealthSnapshots(): Map<number, ProviderHealthSnapshot> {
   return result;
 }
 
-export function getHealthSnapshot(providerId: number): ProviderHealthSnapshot {
+export function getHealthSnapshot(providerId: string): ProviderHealthSnapshot {
   const stats = getStats(providerId);
   return {
     providerId,

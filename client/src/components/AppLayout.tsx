@@ -3,16 +3,19 @@ import { ReactNode, useState, useEffect } from "react";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  Dropdown,
+  DropdownTrigger,
+  DropdownContent,
+  DropdownItem,
+  DropdownSeparator,
+} from "@/components/dropdown";
+import { LogoIcon } from "@/components/LogoIcon";
 
 function LogoFull({ className = "h-9 w-auto" }: { className?: string }) {
   return (
     <span className={className + " flex items-center gap-2"}>
-      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
-        <path d="M2 20 C6 14, 14 7, 20 5 L22 5 L22 22 L2 22 Z" fill="currentColor" fillOpacity="0.1" />
-        <path d="M2 20 C6 14, 14 7, 20 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="20" cy="5" r="2" fill="currentColor" />
-        <line x1="2" y1="22" x2="22" y2="22" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.2" />
-      </svg>
+      <LogoIcon className="h-5 w-5" />
       <span className="font-medium tracking-tight text-foreground">
         Artificial Gateway
       </span>
@@ -21,7 +24,7 @@ function LogoFull({ className = "h-9 w-auto" }: { className?: string }) {
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -31,8 +34,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
     location === "/login/email" ||
     location === "/auth" ||
     location.startsWith("/auth/");
-  const isLanding = location === "/";
-
   const navLinks = [
     { href: "/models", label: "Models" },
     { href: "/docs", label: "Docs" },
@@ -64,23 +65,47 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
       <div className="mx-auto w-full max-w-[67.5rem] border-x border-border">
         <header className="sticky top-0 z-50 border-b border-border bg-background">
-          <div className={`flex h-14 items-center justify-between md:h-20 ${isLanding ? "px-4 md:px-20" : "px-4 md:px-6"}`}>
+          <div className="flex h-14 items-center justify-between md:h-20 px-4 md:px-20">
             <Link href="/" className="flex items-center">
               <LogoFull className="h-9 w-auto" />
             </Link>
 
             <div className="flex items-center gap-2">
               <nav className="hidden items-center gap-0.5 md:flex">
-                <Link
-                  href="/data/leaderboards"
-                  className={`px-3 py-1 text-sm transition-colors ${
-                    location === "/data/leaderboards"
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Data
-                </Link>
+                <Dropdown>
+                  <DropdownTrigger asChild>
+                    <button
+                      className={`px-3 py-1 text-sm transition-colors ${
+                        location.startsWith("/data/")
+                          ? "text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Data
+                    </button>
+                  </DropdownTrigger>
+                  <DropdownContent align="start" className="w-48">
+                    <DropdownItem
+                      selected={location === "/data/model-analysis"}
+                      onClick={() => setLocation("/data/model-analysis")}
+                    >
+                      Model Analysis
+                    </DropdownItem>
+                    <DropdownItem
+                      selected={location === "/data/benchmarks"}
+                      onClick={() => setLocation("/data/benchmarks")}
+                    >
+                      Benchmarks
+                    </DropdownItem>
+                    <DropdownSeparator />
+                    <DropdownItem
+                      selected={location === "/data/leaderboards"}
+                      onClick={() => setLocation("/data/leaderboards")}
+                    >
+                      Leaderboards
+                    </DropdownItem>
+                  </DropdownContent>
+                </Dropdown>
                 {navLinks.map((link) => {
                   const isActive =
                     location === link.href ||
@@ -121,10 +146,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 ) : (
                   <>
                     <Button size="sm" variant="outline" asChild>
-                      <Link href="/auth">Sign in</Link>
+                      <Link href="/auth?mode=signin">Sign in</Link>
                     </Button>
                     <Button size="sm" asChild>
-                      <Link href="/auth">Get started</Link>
+                      <Link href="/auth?mode=signup">Get started</Link>
                     </Button>
                   </>
                 )}
@@ -137,7 +162,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   </Button>
                 ) : (
                   <Button size="sm" asChild>
-                    <Link href="/auth">Get started</Link>
+                    <Link href="/auth?mode=signup">Get started</Link>
                   </Button>
                 )}
                 <button
@@ -154,15 +179,38 @@ export function AppLayout({ children }: { children: ReactNode }) {
           {mobileMenuOpen && (
             <div className="border-t border-border bg-background md:hidden">
               <nav className="flex flex-col">
+                <span className="border-b border-border/40 px-5 py-2 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                  Data
+                </span>
+                <Link
+                  href="/data/model-analysis"
+                  className={`border-b border-border/40 px-5 py-3 pl-8 text-sm transition-colors ${
+                    location === "/data/model-analysis"
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  Model Analysis
+                </Link>
+                <Link
+                  href="/data/benchmarks"
+                  className={`border-b border-border/40 px-5 py-3 pl-8 text-sm transition-colors ${
+                    location === "/data/benchmarks"
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  Benchmarks
+                </Link>
                 <Link
                   href="/data/leaderboards"
-                  className={`border-b border-border/40 px-5 py-3.5 text-sm transition-colors ${
+                  className={`border-b border-border/40 px-5 py-3 pl-8 text-sm transition-colors ${
                     location === "/data/leaderboards"
                       ? "font-medium text-foreground"
                       : "text-muted-foreground"
                   }`}
                 >
-                  Data
+                  Leaderboards
                 </Link>
                 {navLinks.map((link) => {
                   const isActive =
@@ -195,7 +243,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               ) : (
                 <div className="px-5 py-4">
                   <Button variant="outline" size="sm" className="w-full" asChild>
-                    <Link href="/auth">Sign in</Link>
+                    <Link href="/auth?mode=signin">Sign in</Link>
                   </Button>
                 </div>
               )}

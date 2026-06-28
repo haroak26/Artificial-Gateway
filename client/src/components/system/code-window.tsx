@@ -20,7 +20,7 @@ export function CodeWindow({
   className?: string;
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}>
+    <div className={cn("overflow-hidden border border-border", className)}>
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-2">
           {icon && <span className="text-muted-foreground">{icon}</span>}
@@ -35,12 +35,12 @@ export function CodeWindow({
               {line.map((token, j) => {
                 const className =
                   token.t === "kw"
-                    ? "text-purple-400"
+                    ? "text-foreground/75"
                     : token.t === "str"
-                      ? "text-green-400"
+                      ? "text-foreground/60"
                       : token.t === "punc"
-                        ? "text-yellow-400"
-                        : "text-muted-foreground";
+                        ? "text-muted-foreground"
+                        : "text-foreground";
                 return (
                   <span key={j} className={className}>
                     {token.v}

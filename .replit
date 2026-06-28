@@ -11,7 +11,7 @@ PORT = "5000"
 [deployment]
 deploymentTarget = "autoscale"
 run = ["node", "./dist/index.cjs"]
-build = ["npm", "run", "build"]
+build = ["npm", "run", "build:server"]
 
 [workflows]
 runButton = "Project"
@@ -28,6 +28,10 @@ args = "Start application"
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash scripts/adtention-backup.sh restore"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
@@ -48,3 +52,7 @@ externalPort = 80
 [[ports]]
 localPort = 23636
 externalPort = 3000
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
