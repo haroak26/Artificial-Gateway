@@ -1,151 +1,171 @@
-import { useQuery } from "@tanstack/react-query";
-import { useWorkspace } from "@/contexts/workspace-context";
-import { useUser } from "@/hooks/use-user";
-import { Activity, BarChart3, DollarSign, Key, Zap } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  Copy,
+  RefreshCw,
+  Activity,
+  DollarSign,
+  Database,
+  ArrowUpRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Container,
+  Section,
+  PageHeader,
+  Panel,
+  PanelHeader,
+  PanelTitle,
+  PanelDescription,
+  PanelBody,
+  Stat,
+  Tag,
+} from "@/components/system";
 
-function StatCard({ label, value, sub, icon: Icon }: { label: string; value: string; sub?: string; icon: any }) {
-  return (
-    <div className="rounded-xl border bg-card p-5">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
-        <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-      </div>
-      <p className="text-2xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className="text-[12px] text-muted-foreground mt-1">{sub}</p>}
-    </div>
-  );
-}
-
-function useGreeting() {
-  const { data: user } = useUser();
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 5 ? "Good Evening" :
-    hour < 12 ? "Good Morning" :
-    hour < 18 ? "Good Afternoon" :
-    "Good Evening";
-  const fullName = user?.displayName || user?.username || "";
-  const firstName = fullName.split(/\s+/)[0] || "";
-  return `${greeting}${firstName ? `, ${firstName}` : ""}`;
-}
+const logs = [
+  { id: "req_1a2b3c", time: "2 mins ago", model: "anthropic/claude-3-5-sonnet", tokens: 1450, cost: "$0.0045", status: 200, latency: "840ms" },
+  { id: "req_4d5e6f", time: "15 mins ago", model: "openai/gpt-4o", tokens: 820, cost: "$0.0123", status: 200, latency: "1.2s" },
+  { id: "req_7g8h9i", time: "1 hour ago", model: "google/gemini-2.5-pro", tokens: 4200, cost: "$0.0441", status: 200, latency: "2.1s" },
+  { id: "req_0j1k2l", time: "2 hours ago", model: "openai/gpt-4o-mini", tokens: 150, cost: "$0.0001", status: 429, latency: "120ms" },
+  { id: "req_3m4n5o", time: "5 hours ago", model: "deepseek/deepseek-v3", tokens: 8900, cost: "$0.0025", status: 200, latency: "3.5s" },
+];
 
 export default function Dashboard() {
-  const { activeWorkspaceId } = useWorkspace();
-  const greeting = useGreeting();
-
-  const { data: usage } = useQuery<any>({
-    queryKey: [`/api/workspaces/${activeWorkspaceId}/usage`],
-    enabled: !!activeWorkspaceId,
-  });
-
-  const { data: models } = useQuery<any[]>({
-    queryKey: ["/api/models"],
-  });
-
-  const stats = usage ?? {
-    totalRequests: 0,
-    totalTokens: 0,
-    totalCostUsd: 0,
-    requestsByDay: [],
-    requestsByModel: [],
-  };
-
-  const enabledModels = models?.filter((m: any) => m.isEnabled)?.length ?? 0;
+  const [showKey, setShowKey] = useState(false);
+  const apiKey = "sk-ag-9f8e7d6c5b4a3f2e1d0c";
 
   return (
-      <div className="max-w-5xl">
-        <div className="mb-8">
-          <h1 className="text-xl font-semibold tracking-tight">{greeting}</h1>
-          <p className="text-[13px] text-muted-foreground mt-1">
-            Here's your API usage overview.
-          </p>
-        </div>
+    <div className="flex-1">
+      <PageHeader
+        title="Dashboard"
+        subtitle="Default Organization &middot; Pro Plan"
+      />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatCard
-            label="Requests"
-            value={stats.totalRequests.toLocaleString()}
-            icon={Activity}
-          />
-          <StatCard
-            label="Tokens"
-            value={stats.totalTokens.toLocaleString()}
-            icon={BarChart3}
-          />
-          <StatCard
-            label="Spent"
-            value={`$${stats.totalCostUsd.toFixed(4)}`}
-            icon={DollarSign}
-          />
-          <StatCard
-            label="Models Available"
-            value={String(enabledModels)}
-            icon={Zap}
-          />
-        </div>
+      <Section size="tight">
+        <Container className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <Stat
+              icon={<Activity className="h-3.5 w-3.5" />}
+              label="Requests (30d)"
+              value="142,593"
+            />
+            <Stat
+              icon={<Database className="h-3.5 w-3.5" />}
+              label="Tokens (30d)"
+              value="48.2M"
+            />
+            <Stat
+              icon={<DollarSign className="h-3.5 w-3.5" />}
+              label="Est. Cost (30d)"
+              value="$342.50"
+            />
+          </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-[13px] font-semibold mb-4">Usage by Model</h3>
-            {stats.requestsByModel?.length > 0 ? (
-              <div className="space-y-3">
-                {stats.requestsByModel.slice(0, 10).map((m: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between">
-                    <span className="text-[13px] font-mono">{m.modelName}</span>
-                    <div className="flex items-center gap-4">
-                      <span className="text-[12px] text-muted-foreground">{m.requests} req</span>
-                      <span className="text-[12px] font-medium">${Number(m.cost).toFixed(4)}</span>
-                    </div>
-                  </div>
-                ))}
+          <Panel>
+            <PanelHeader>
+              <div>
+                <PanelTitle>API Keys</PanelTitle>
+                <PanelDescription className="mt-0.5">
+                  Use this key to authenticate with the Artificial Gateway API.
+                </PanelDescription>
               </div>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">No usage data yet</p>
-            )}
-          </div>
-
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-[13px] font-semibold mb-4">Daily Requests</h3>
-            {stats.requestsByDay?.length > 0 ? (
-              <div className="space-y-2">
-                {stats.requestsByDay.slice(-14).map((d: any, i: number) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <span className="text-[12px] text-muted-foreground w-16 shrink-0">{d.date}</span>
-                    <div className="flex-1 h-5 bg-muted rounded relative overflow-hidden">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-brand/20 rounded transition-all"
-                        style={{
-                          width: `${Math.min((d.requests / Math.max(...stats.requestsByDay.slice(-14).map((x: any) => x.requests))) * 100, 100)}%`
-                        }}
-                      />
-                    </div>
-                    <span className="text-[12px] font-mono w-20 text-right">{d.requests}</span>
+            </PanelHeader>
+            <PanelBody>
+              <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+                <div className="flex flex-1 overflow-hidden border border-border bg-background">
+                  <div className="flex-1 overflow-hidden whitespace-nowrap text-ellipsis px-3 py-2 font-mono text-xs">
+                    {showKey
+                      ? apiKey
+                      : "••••••••••••••••••••••••••••••••"}
                   </div>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowKey(!showKey)}
+                    className="border-l border-border px-3 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    title={showKey ? "Hide key" : "Show key"}
+                  >
+                    {showKey ? (
+                      <EyeOff className="h-3.5 w-3.5" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="border-l border-border px-3 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    title="Copy to clipboard"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 gap-1.5"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Roll Key
+                </Button>
               </div>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">No usage data yet</p>
-            )}
-          </div>
-        </div>
+            </PanelBody>
+          </Panel>
 
-        <div className="mt-8 rounded-xl border bg-card p-5">
-          <h3 className="text-[13px] font-semibold mb-3">Quick Start</h3>
-          <div className="space-y-2 text-[13px] text-muted-foreground">
-            <p>1. Create an API key from the <a href="/api-keys" className="text-foreground underline">API Keys</a> page</p>
-            <p>2. Use it as the Bearer token in your requests:</p>
-            <pre className="bg-muted p-3 rounded-lg text-[12px] mt-2 overflow-x-auto">
-              <code>{`curl https://your-gateway.com/v1/chat/completions \\
-  -H "Authorization: Bearer ag_..." \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "gpt-4o-mini",
-    "messages": [{"role": "user", "content": "Hello!"}]
-  }'`}</code>
-            </pre>
-          </div>
-        </div>
-      </div>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Recent Requests</PanelTitle>
+              <Button variant="outline" size="sm" className="gap-1">
+                View All
+                <ArrowUpRight className="h-3 w-3" />
+              </Button>
+            </PanelHeader>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                    <th className="px-5 py-3 font-medium">Status</th>
+                    <th className="px-5 py-3 font-medium">Time</th>
+                    <th className="px-5 py-3 font-medium">Model</th>
+                    <th className="px-5 py-3 font-medium">Tokens</th>
+                    <th className="px-5 py-3 font-medium">Cost</th>
+                    <th className="px-5 py-3 font-medium">Latency</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono">
+                  {logs.map((log) => (
+                    <tr
+                      key={log.id}
+                      className="border-b border-border transition-colors hover:bg-muted/30"
+                    >
+                      <td className="px-5 py-3">
+                        <Tag
+                          variant={
+                            log.status === 200 ? "default" : "destructive"
+                          }
+                        >
+                          {log.status}
+                        </Tag>
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {log.time}
+                      </td>
+                      <td className="px-5 py-3">{log.model}</td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {log.tokens.toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {log.cost}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {log.latency}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </Container>
+      </Section>
+    </div>
   );
 }

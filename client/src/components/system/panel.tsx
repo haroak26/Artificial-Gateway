@@ -51,6 +51,20 @@ export function PanelTitle({
   );
 }
 
+export function PanelDescription({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <p className={cn("text-xs text-muted-foreground", className)}>
+      {children}
+    </p>
+  );
+}
+
 export function PanelBody({
   children,
   className,

@@ -7,7 +7,7 @@ export function Tag({
   className,
 }: {
   children: ReactNode;
-  variant?: "default" | "outline" | "solid";
+  variant?: "default" | "outline" | "solid" | "destructive";
   className?: string;
 }) {
   return (
@@ -17,6 +17,7 @@ export function Tag({
         variant === "default" && "bg-muted text-muted-foreground",
         variant === "outline" && "border text-muted-foreground",
         variant === "solid" && "bg-foreground text-background",
+        variant === "destructive" && "bg-destructive/10 text-destructive",
         className,
       )}
     >

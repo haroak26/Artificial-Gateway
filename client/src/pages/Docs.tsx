@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Copy, Terminal } from "lucide-react";
 import {
@@ -95,6 +96,93 @@ const curlCode: Token[][] = [
   ],
   [{ v: "    " }, { t: "punc", v: "]" }],
   [{ v: "  " }, { t: "punc", v: "}" }, { t: "punc", v: "'" }],
+];
+
+const nodeCode: Token[][] = [
+  [
+    { t: "kw", v: "import" },
+    { v: " OpenAI " },
+    { t: "kw", v: "from" },
+    { v: ' "openai";' },
+  ],
+  [{ v: "" }],
+  [
+    { t: "kw", v: "const" },
+    { v: " openai = " },
+    { t: "kw", v: "new" },
+    { v: " OpenAI({" },
+  ],
+  [
+    { v: "  baseURL: " },
+    { t: "str", v: '"https://api.artificialgateway.com/v1"' },
+    { v: "," },
+  ],
+  [
+    { v: '  apiKey: process.env.ARTIFICIAL_GATEWAY_KEY' },
+    { v: "," },
+  ],
+  [{ v: "});" }],
+  [{ v: "" }],
+  [
+    { t: "kw", v: "const" },
+    { v: " completion = " },
+    { t: "kw", v: "await" },
+    { v: " openai.chat.completions.create({" },
+  ],
+  [
+    { v: '  model: ' },
+    { t: "str", v: '"gpt-4o-mini"' },
+    { v: ",  " },
+    { t: "punc", v: "// ← change this" },
+  ],
+  [
+    { v: '  messages: [{ role: ' },
+    { t: "str", v: '"user"' },
+    { v: ', content: ' },
+    { t: "str", v: '"Hello!"' },
+    { v: " }]," },
+  ],
+  [{ v: "});" }],
+];
+
+const pythonCode: Token[][] = [
+  [
+    { t: "kw", v: "from" },
+    { v: " openai " },
+    { t: "kw", v: "import" },
+    { v: " OpenAI" },
+  ],
+  [{ v: "" }],
+  [
+    { v: "client = OpenAI(" },
+  ],
+  [
+    { v: '  base_url="https://api.artificialgateway.com/v1"' },
+    { v: "," },
+  ],
+  [
+    { v: '  api_key="..."' },
+    { v: "," },
+  ],
+  [{ v: ")" }],
+  [{ v: "" }],
+  [
+    { v: "completion = client.chat.completions.create(" },
+  ],
+  [
+    { v: '  model=' },
+    { t: "str", v: '"gpt-4o-mini"' },
+    { v: ",  " },
+    { t: "punc", v: "# ← change this" },
+  ],
+  [
+    { v: '  messages=[{"role": ' },
+    { t: "str", v: '"user"' },
+    { v: ', "content": ' },
+    { t: "str", v: '"Hello!"' },
+    { v: "}]," },
+  ],
+  [{ v: ")" }],
 ];
 
 const responseCode: Token[][] = [
@@ -212,6 +300,7 @@ function CopyButton() {
 }
 
 export default function Docs() {
+  const [tab, setTab] = useState("cURL");
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <aside className="sticky top-header hidden h-[calc(100vh-var(--header-height))] w-56 shrink-0 overflow-y-auto border-r border-border p-5 md:block">
@@ -305,13 +394,19 @@ export default function Docs() {
             className="mb-6"
             title={
               <span className="flex items-center gap-3">
-                <span className="text-foreground">cURL</span>
-                <span className="cursor-pointer hover:text-foreground">Node.js</span>
-                <span className="cursor-pointer hover:text-foreground">Python</span>
+                {(["cURL", "Node.js", "Python"] as const).map((t) => (
+                  <span
+                    key={t}
+                    className={tab === t ? "text-foreground" : "cursor-pointer text-muted-foreground hover:text-foreground"}
+                    onClick={() => setTab(t)}
+                  >
+                    {t}
+                  </span>
+                ))}
               </span>
             }
             action={<CopyButton />}
-            code={curlCode}
+            code={tab === "cURL" ? curlCode : tab === "Node.js" ? nodeCode : pythonCode}
           />
 
           <h3 className="mb-3 text-sm font-bold tracking-tight">

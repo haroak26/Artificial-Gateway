@@ -21,17 +21,17 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className="border-b border-border">
-      <Container width={width} className={cn("py-8 md:py-10", className)}>
-        {back && <div className="mb-5">{back}</div>}
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div>
+      <Container width={width} className={cn("py-5 md:py-6", className)}>
+        {back && <div className="mb-4">{back}</div>}
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div>
-            {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-balance">
+            {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
+            <h1 className="text-lg md:text-xl font-semibold tracking-tight">
               {title}
             </h1>
             {subtitle && (
-              <p className="mt-2 max-w-xl text-sm text-muted-foreground text-pretty">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {subtitle}
               </p>
             )}

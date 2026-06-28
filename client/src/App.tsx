@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
+import { WorkspaceLayout } from "@/components/WorkspaceLayout";
 
 import Landing from "@/pages/Landing";
 import Auth from "@/pages/Auth";
@@ -15,12 +16,20 @@ import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import LoadingVerification from "@/pages/LoadingVerification";
 import Dashboard from "@/pages/Dashboard";
-import Playground from "@/pages/Playground";
+import Activity from "@/pages/Activity";
+import Analytics from "@/pages/Analytics";
+import Usage from "@/pages/Usage";
+import UsageLogs from "@/pages/UsageLogs";
+import Tracking from "@/pages/Tracking";
+import Keys from "@/pages/Keys";
+import Team from "@/pages/Team";
+import Billing from "@/pages/Billing";
+import Settings from "@/pages/Settings";
 import ApiKeys from "@/pages/ApiKeys";
+import Playground from "@/pages/Playground";
 import ModelsPage from "@/pages/Models";
 import ModelDetail from "@/pages/ModelDetail";
 import ProvidersPage from "@/pages/Providers";
-import UsageLogs from "@/pages/UsageLogs";
 import Leaderboards from "@/pages/Leaderboards";
 import Pricing from "@/pages/Pricing";
 import Account from "@/pages/Account";
@@ -42,6 +51,14 @@ function ProtectedAppLayoutRoute({ component: Component }: { component: React.Co
     <AppLayout>
       <ProtectedRoute component={Component} />
     </AppLayout>
+  );
+}
+
+function ProtectedWorkspaceLayoutRoute({ component: Component }: { component: React.ComponentType }) {
+  return (
+    <WorkspaceLayout>
+      <ProtectedRoute component={Component} />
+    </WorkspaceLayout>
   );
 }
 
@@ -92,30 +109,56 @@ function Router() {
         {() => <AppLayoutRoute component={Leaderboards} />}
       </Route>
 
-      {/* Protected routes */}
+      {/* Protected routes - workspace pages with sidebar */}
       <Route path="/dashboard">
-        {() => <ProtectedAppLayoutRoute component={Dashboard} />}
+        {() => <ProtectedWorkspaceLayoutRoute component={Dashboard} />}
       </Route>
+      <Route path="/activity">
+        {() => <ProtectedWorkspaceLayoutRoute component={Activity} />}
+      </Route>
+      <Route path="/analytics">
+        {() => <ProtectedWorkspaceLayoutRoute component={Analytics} />}
+      </Route>
+      <Route path="/usage">
+        {() => <ProtectedWorkspaceLayoutRoute component={Usage} />}
+      </Route>
+      <Route path="/logs">
+        {() => <ProtectedWorkspaceLayoutRoute component={UsageLogs} />}
+      </Route>
+      <Route path="/tracking">
+        {() => <ProtectedWorkspaceLayoutRoute component={Tracking} />}
+      </Route>
+      <Route path="/keys">
+        {() => <ProtectedWorkspaceLayoutRoute component={Keys} />}
+      </Route>
+      <Route path="/team">
+        {() => <ProtectedWorkspaceLayoutRoute component={Team} />}
+      </Route>
+      <Route path="/billing">
+        {() => <ProtectedWorkspaceLayoutRoute component={Billing} />}
+      </Route>
+      <Route path="/settings">
+        {() => <ProtectedWorkspaceLayoutRoute component={Settings} />}
+      </Route>
+      <Route path="/api-keys">
+        {() => <ProtectedWorkspaceLayoutRoute component={ApiKeys} />}
+      </Route>
+      <Route path="/account">
+        {() => <ProtectedWorkspaceLayoutRoute component={Account} />}
+      </Route>
+      <Route path="/account/:section">
+        {() => <ProtectedWorkspaceLayoutRoute component={Account} />}
+      </Route>
+
+      {/* Protected routes - standalone pages with top nav */}
       <Route path="/playground">
         {() => <ProtectedAppLayoutRoute component={Playground} />}
       </Route>
       <Route path="/playground/:convId">
         {() => <ProtectedAppLayoutRoute component={Playground} />}
       </Route>
-      <Route path="/api-keys">
-        {() => <ProtectedAppLayoutRoute component={ApiKeys} />}
-      </Route>
       <Route path="/providers">
         {() => <ProtectedAppLayoutRoute component={ProvidersPage} />}
-      </Route>
-      <Route path="/logs">
-        {() => <ProtectedAppLayoutRoute component={UsageLogs} />}
-      </Route>
-      <Route path="/account">
-        {() => <ProtectedAppLayoutRoute component={Account} />}
-      </Route>
-      <Route path="/account/:section">
-        {() => <ProtectedAppLayoutRoute component={Account} />}
       </Route>
 
       <Route component={NotFound} />

@@ -102,39 +102,111 @@ const SUPPORTED_OPENAI_MODELS = new Set([
   "llama-3.3-70b", "llama-3.1-8b", "mixtral-8x7b",
 ]);
 
-function getProviderForModel(modelName: string): { providerId?: number; baseUrl: string; apiKey: string; modelName: string } | null {
-  const envKey = process.env.UPSTREAM_OPENAI_API_KEY;
-  const envBase = process.env.UPSTREAM_OPENAI_BASE_URL || "https://api.openai.com/v1";
+const LEGACY_PROVIDER_MAP: Record<string, { baseUrl: string; apiKeyEnv: string }> = {
+  "gpt-4o": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
+  "gpt-4o-mini": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
+  "gpt-4-turbo": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
+  "gpt-4": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
+  "gpt-3.5-turbo": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
+  "claude-sonnet-4-20250514": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
+  "claude-sonnet-4": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
+  "claude-3.5-sonnet": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
+  "claude-3-haiku": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
+  "claude-opus-4": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
+  "gemini-2.5-pro": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: "UPSTREAM_GEMINI_API_KEY" },
+  "gemini-2.0-flash": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: "UPSTREAM_GEMINI_API_KEY" },
+  "gemini-1.5-pro": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: "UPSTREAM_GEMINI_API_KEY" },
+  "deepseek-chat": { baseUrl: "https://api.deepseek.com/v1", apiKeyEnv: "UPSTREAM_DEEPSEEK_API_KEY" },
+  "deepseek-reasoner": { baseUrl: "https://api.deepseek.com/v1", apiKeyEnv: "UPSTREAM_DEEPSEEK_API_KEY" },
+  "llama-3.3-70b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "UPSTREAM_GROQ_API_KEY" },
+  "llama-3.1-8b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "UPSTREAM_GROQ_API_KEY" },
+  "mixtral-8x7b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "UPSTREAM_GROQ_API_KEY" },
+};
 
-  const providerMap: Record<string, { baseUrl: string; apiKeyEnv: string }> = {
-    "gpt-4o": { baseUrl: envBase, apiKeyEnv: envKey || "" },
-    "gpt-4o-mini": { baseUrl: envBase, apiKeyEnv: envKey || "" },
-    "gpt-4-turbo": { baseUrl: envBase, apiKeyEnv: envKey || "" },
-    "gpt-4": { baseUrl: envBase, apiKeyEnv: envKey || "" },
-    "gpt-3.5-turbo": { baseUrl: envBase, apiKeyEnv: envKey || "" },
-    "claude-sonnet-4-20250514": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: process.env.UPSTREAM_ANTHROPIC_API_KEY || "" },
-    "claude-sonnet-4": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: process.env.UPSTREAM_ANTHROPIC_API_KEY || "" },
-    "claude-3.5-sonnet": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: process.env.UPSTREAM_ANTHROPIC_API_KEY || "" },
-    "claude-3-haiku": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: process.env.UPSTREAM_ANTHROPIC_API_KEY || "" },
-    "claude-opus-4": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: process.env.UPSTREAM_ANTHROPIC_API_KEY || "" },
-    "gemini-2.5-pro": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: process.env.UPSTREAM_GEMINI_API_KEY || "" },
-    "gemini-2.0-flash": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: process.env.UPSTREAM_GEMINI_API_KEY || "" },
-    "gemini-1.5-pro": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: process.env.UPSTREAM_GEMINI_API_KEY || "" },
-    "deepseek-chat": { baseUrl: "https://api.deepseek.com/v1", apiKeyEnv: process.env.UPSTREAM_DEEPSEEK_API_KEY || "" },
-    "deepseek-reasoner": { baseUrl: "https://api.deepseek.com/v1", apiKeyEnv: process.env.UPSTREAM_DEEPSEEK_API_KEY || "" },
-    "llama-3.3-70b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: process.env.UPSTREAM_GROQ_API_KEY || "" },
-    "llama-3.1-8b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: process.env.UPSTREAM_GROQ_API_KEY || "" },
-    "mixtral-8x7b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: process.env.UPSTREAM_GROQ_API_KEY || "" },
-  };
+const LEGACY_DEFAULT_BASE_URL = "https://api.openai.com/v1";
 
-  const config = providerMap[modelName];
-  if (!config || !config.apiKeyEnv) {
-    // Fallback to default OpenAI
-    if (envKey) return { baseUrl: envBase, apiKey: envKey, modelName };
-    return null;
+type ApiFormat = "openai" | "anthropic";
+
+type ProviderConfig = {
+  providerId: number;
+  baseUrl: string;
+  apiKey: string;
+  apiFormat: ApiFormat;
+  modelName: string;
+  pricingPrompt: number;
+  pricingCompletion: number;
+};
+
+async function resolveProviderForModel(modelName: string): Promise<ProviderConfig | null> {
+  // 1. Try database — models joined with providers
+  try {
+    const { db } = await import("./db");
+    const { eq, and } = await import("drizzle-orm");
+    const { models: m, providers: p } = await import("@shared/schema");
+
+    const [row] = await db
+      .select({
+        providerId: m.providerId,
+        baseUrl: p.baseUrl,
+        apiKey: p.apiKey,
+        providerName: p.name,
+        modelId: m.modelId,
+        pricingPrompt: m.pricingPrompt,
+        pricingCompletion: m.pricingCompletion,
+      })
+      .from(m)
+      .innerJoin(p, eq(m.providerId, p.id))
+      .where(and(eq(m.modelId, modelName), eq(p.isEnabled, true), eq(m.isEnabled, true)))
+      .limit(1);
+
+    if (row) {
+      return {
+        providerId: row.providerId,
+        baseUrl: row.baseUrl,
+        apiKey: row.apiKey,
+        apiFormat: row.providerName.toLowerCase().includes("anthropic") ? "anthropic" : "openai",
+        modelName: row.modelId,
+        pricingPrompt: row.pricingPrompt ?? 0,
+        pricingCompletion: row.pricingCompletion ?? 0,
+      };
+    }
+  } catch (err) {
+    console.error("[resolveProviderForModel] DB lookup failed:", err);
   }
 
-  return { baseUrl: config.baseUrl, apiKey: config.apiKeyEnv, modelName };
+  // 2. Fallback to legacy env-var-based mapping
+  const legacy = LEGACY_PROVIDER_MAP[modelName];
+  if (legacy) {
+    const apiKey = process.env[legacy.apiKeyEnv];
+    if (apiKey) {
+      return {
+        providerId: 0,
+        baseUrl: legacy.baseUrl,
+        apiKey,
+        apiFormat: modelName.startsWith("claude") ? "anthropic" : "openai",
+        modelName,
+        pricingPrompt: 0.000003,
+        pricingCompletion: 0.000012,
+      };
+    }
+  }
+
+  // 3. Last resort — default OpenAI base if key is set
+  const defaultKey = process.env.UPSTREAM_OPENAI_API_KEY;
+  if (defaultKey) {
+    const defaultBase = process.env.UPSTREAM_OPENAI_BASE_URL || LEGACY_DEFAULT_BASE_URL;
+    return {
+      providerId: 0,
+      baseUrl: defaultBase,
+      apiKey: defaultKey,
+      apiFormat: "openai",
+      modelName,
+      pricingPrompt: 0.000003,
+      pricingCompletion: 0.000012,
+    };
+  }
+
+  return null;
 }
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
@@ -622,31 +694,67 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const modelName = typeof body.model === "string" ? body.model : "gpt-4o-mini";
       const isStream = body.stream === true;
 
-      const providerConfig = getProviderForModel(modelName);
+      const providerConfig = await resolveProviderForModel(modelName);
       if (!providerConfig) {
         return res.status(400).json({ error: { message: `Unsupported model: ${modelName}`, type: "invalid_model" } });
       }
 
       const startTime = Date.now();
 
-      // Proxy the request to the upstream provider
-      const upstreamUrl = `${providerConfig.baseUrl.replace(/\/+$/, "")}/chat/completions`;
-      const response = await fetch(upstreamUrl, {
-        method: "POST",
-        headers: {
+      // Build the upstream request based on the provider's API format
+      const isAnthropic = providerConfig.apiFormat === "anthropic";
+      const upstreamPath = isAnthropic ? "/messages" : "/chat/completions";
+      const upstreamUrl = `${providerConfig.baseUrl.replace(/\/+$/, "")}${upstreamPath}`;
+
+      let upstreamHeaders: Record<string, string>;
+      let upstreamBody: Record<string, unknown>;
+
+      if (isAnthropic) {
+        // Extract system prompt from messages for Anthropic format
+        const msgs = body.messages || [];
+        const systemMsg = msgs.find((m: any) => m.role === "system");
+        const chatMsgs = systemMsg ? msgs.filter((m: any) => m.role !== "system") : msgs;
+
+        upstreamHeaders = {
+          "Content-Type": "application/json",
+          "x-api-key": providerConfig.apiKey,
+          "anthropic-version": "2023-06-01",
+        };
+
+        upstreamBody = {
+          model: providerConfig.modelName,
+          messages: chatMsgs.length > 0 ? chatMsgs : [{ role: "user", content: "..." }],
+          max_tokens: body.max_tokens ?? 1024,
+          stream: isStream,
+        };
+        if (systemMsg) {
+          upstreamBody.system = systemMsg.content;
+        }
+        if (body.temperature !== undefined) {
+          upstreamBody.temperature = body.temperature;
+        }
+      } else {
+        upstreamHeaders = {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${providerConfig.apiKey}`,
-          ...(modelName.startsWith("claude") ? { "anthropic-version": "2023-06-01" } : {}),
-        },
-        body: JSON.stringify({
+        };
+
+        upstreamBody = {
           model: providerConfig.modelName,
           messages: body.messages,
           stream: isStream,
           max_tokens: body.max_tokens,
           temperature: body.temperature,
-        }),
+        };
+      }
+
+      const response = await fetch(upstreamUrl, {
+        method: "POST",
+        headers: upstreamHeaders,
+        body: JSON.stringify(upstreamBody),
       });
 
+      // ── Streaming ──────────────────────────────────────────────────────
       if (isStream) {
         res.setHeader("Content-Type", "text/event-stream");
         res.setHeader("Cache-Control", "no-cache");
@@ -654,6 +762,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
         let promptTokens = 0;
         let completionTokens = 0;
+        let streamId = "";
+        let streamCreated = Math.floor(Date.now() / 1000);
+        let streamModel = providerConfig.modelName;
 
         const reader = response.body?.getReader();
         if (!reader) {
@@ -663,73 +774,141 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         const decoder = new TextDecoder();
         let buffer = "";
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        if (isAnthropic) {
+          // Anthropic SSE format: event + data lines
+          let currentEvent = "";
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const data = line.slice(6).trim();
-              if (data === "[DONE]") {
-                res.write("data: [DONE]\n\n");
-                continue;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+
+            for (const line of lines) {
+              if (line.startsWith("event: ")) {
+                currentEvent = line.slice(7).trim();
+              } else if (line.startsWith("data: ")) {
+                const raw = line.slice(6).trim();
+                if (!raw) continue;
+
+                try {
+                  const parsed = JSON.parse(raw);
+
+                  if (currentEvent === "message_start" && parsed.message) {
+                    streamId = parsed.message.id || streamId;
+                    streamModel = parsed.message.model || streamModel;
+                    if (parsed.message.usage) {
+                      promptTokens = parsed.message.usage.input_tokens || 0;
+                    }
+                    // Emit opening chunk with role
+                    const chunk = {
+                      id: streamId,
+                      object: "chat.completion.chunk",
+                      created: streamCreated,
+                      model: streamModel,
+                      choices: [{ index: 0, delta: { role: "assistant" } }],
+                    };
+                    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+                  } else if (currentEvent === "content_block_delta" && parsed.delta?.type === "text_delta") {
+                    const chunk = {
+                      id: streamId,
+                      object: "chat.completion.chunk",
+                      created: streamCreated,
+                      model: streamModel,
+                      choices: [{ index: 0, delta: { content: parsed.delta.text } }],
+                    };
+                    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+                  } else if (currentEvent === "message_delta") {
+                    completionTokens = parsed.usage?.output_tokens || 0;
+                    const total = promptTokens + completionTokens;
+                    const chunk = {
+                      id: streamId,
+                      object: "chat.completion.chunk",
+                      created: streamCreated,
+                      model: streamModel,
+                      choices: [{ index: 0, delta: {} }],
+                      usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: total },
+                    };
+                    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+                  } else if (currentEvent === "message_stop") {
+                    res.write("data: [DONE]\n\n");
+                  }
+                } catch {}
               }
-              try {
-                const parsed = JSON.parse(data);
-                if (parsed.usage) {
-                  promptTokens = parsed.usage.prompt_tokens || 0;
-                  completionTokens = parsed.usage.completion_tokens || 0;
+            }
+          }
+        } else {
+          // OpenAI SSE format
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+
+            for (const line of lines) {
+              if (line.startsWith("data: ")) {
+                const data = line.slice(6).trim();
+                if (data === "[DONE]") {
+                  res.write("data: [DONE]\n\n");
+                  continue;
                 }
-                if (parsed.choices?.[0]?.delta) {
-                  // Track tokens from stream completion
+                try {
+                  const parsed = JSON.parse(data);
                   if (parsed.usage) {
                     promptTokens = parsed.usage.prompt_tokens || 0;
                     completionTokens = parsed.usage.completion_tokens || 0;
                   }
-                }
-              } catch {}
-              res.write(`data: ${data}\n\n`);
+                  if (parsed.choices?.[0]?.delta) {
+                    if (parsed.usage) {
+                      promptTokens = parsed.usage.prompt_tokens || 0;
+                      completionTokens = parsed.usage.completion_tokens || 0;
+                    }
+                  }
+                } catch {}
+                res.write(`data: ${data}\n\n`);
+              }
             }
           }
+        }
+
+        if (!response.ok) {
+          res.write(`data: {"error":"Upstream request failed"}\n\n`);
         }
 
         res.write("data: [DONE]\n\n");
         res.end();
 
         const totalTokens = promptTokens + completionTokens;
-        const costUsd = (promptTokens * 0.000003) + (completionTokens * 0.000012);
+        const costUsd = (promptTokens * providerConfig.pricingPrompt) + (completionTokens * providerConfig.pricingCompletion);
         storage.logUsage({
           workspaceId,
           apiKeyId: apiKeyId ?? undefined,
-          providerId: 1,
+          providerId: providerConfig.providerId,
           modelName,
           promptTokens,
           completionTokens,
           totalTokens,
           costUsd,
-          status: 200,
+          status: response.ok ? 200 : response.status,
           durationMs: Date.now() - startTime,
         }).catch(() => {});
 
         return;
       }
 
-      // Non-streaming response
-      const data = await response.json() as {
-        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-        error?: { message: string };
-      };
+      // ── Non-streaming ─────────────────────────────────────────────────
+      const raw = await response.json() as Record<string, unknown>;
 
       if (!response.ok) {
-        const errMsg = data.error?.message || "Upstream provider error";
+        const errMsg = (raw.error as any)?.message || (raw.error as any)?.error?.message || "Upstream provider error";
         storage.logUsage({
           workspaceId,
           apiKeyId: apiKeyId ?? undefined,
-          providerId: 1,
+          providerId: providerConfig.providerId,
           modelName,
           promptTokens: 0,
           completionTokens: 0,
@@ -741,15 +920,64 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         return res.status(response.status).json({ error: { message: errMsg, type: "provider_error" } });
       }
 
-      const promptTokens = data.usage?.prompt_tokens || 0;
-      const completionTokens = data.usage?.completion_tokens || 0;
-      const totalTokens = data.usage?.total_tokens || 0;
-      const costUsd = (promptTokens * 0.000003) + (completionTokens * 0.000012);
+      // Normalize response to OpenAI format
+      let responseBody: Record<string, unknown>;
+      let promptTokens = 0;
+      let completionTokens = 0;
+
+      if (isAnthropic) {
+        const anthropic = raw as any;
+        // Extract text from content blocks
+        let content = "";
+        if (Array.isArray(anthropic.content)) {
+          content = anthropic.content
+            .filter((b: any) => b.type === "text")
+            .map((b: any) => b.text)
+            .join("");
+        } else if (typeof anthropic.content === "string") {
+          content = anthropic.content;
+        }
+
+        promptTokens = anthropic.usage?.input_tokens || 0;
+        completionTokens = anthropic.usage?.output_tokens || 0;
+
+        const stopMap: Record<string, string> = { end_turn: "stop", max_tokens: "length", stop_sequence: "stop" };
+
+        responseBody = {
+          id: anthropic.id || `msg_${randomBytes(8).toString("hex")}`,
+          object: "chat.completion",
+          created: Math.floor(Date.now() / 1000),
+          model: anthropic.model || providerConfig.modelName,
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: "assistant",
+                content,
+              },
+              finish_reason: stopMap[anthropic.stop_reason] || anthropic.stop_reason || "stop",
+            },
+          ],
+          usage: {
+            prompt_tokens: promptTokens,
+            completion_tokens: completionTokens,
+            total_tokens: promptTokens + completionTokens,
+          },
+        };
+      } else {
+        responseBody = raw;
+        const usage = raw.usage as any;
+        promptTokens = usage?.prompt_tokens || 0;
+        completionTokens = usage?.completion_tokens || 0;
+      }
+
+      const totalTokens = promptTokens + completionTokens;
+      const costUsd = (promptTokens * providerConfig.pricingPrompt) + (completionTokens * providerConfig.pricingCompletion);
 
       storage.logUsage({
         workspaceId,
         apiKeyId: apiKeyId ?? undefined,
-        providerId: 1,
+        providerId: providerConfig.providerId,
         modelName,
         promptTokens,
         completionTokens,
@@ -759,7 +987,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         durationMs: Date.now() - startTime,
       }).catch(() => {});
 
-      return res.json(data);
+      return res.json(responseBody);
     } catch (err) {
       console.error("[v1/chat/completions] error:", err);
       return res.status(500).json({ error: { message: "Internal gateway error", type: "server_error" } });
