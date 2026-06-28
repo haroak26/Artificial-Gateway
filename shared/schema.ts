@@ -103,6 +103,8 @@ export const usageLogs = pgTable("usage_logs", {
   costUsd: doublePrecision("cost_usd").notNull().default(0),
   status: integer("status").notNull().default(200),
   durationMs: integer("duration_ms"),
+  routingAttempts: jsonb("routing_attempts"),
+  attemptCount: integer("attempt_count").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -102,113 +102,6 @@ const SUPPORTED_OPENAI_MODELS = new Set([
   "llama-3.3-70b", "llama-3.1-8b", "mixtral-8x7b",
 ]);
 
-const LEGACY_PROVIDER_MAP: Record<string, { baseUrl: string; apiKeyEnv: string }> = {
-  "gpt-4o": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
-  "gpt-4o-mini": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
-  "gpt-4-turbo": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
-  "gpt-4": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
-  "gpt-3.5-turbo": { baseUrl: "https://api.openai.com/v1", apiKeyEnv: "UPSTREAM_OPENAI_API_KEY" },
-  "claude-sonnet-4-20250514": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
-  "claude-sonnet-4": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
-  "claude-3.5-sonnet": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
-  "claude-3-haiku": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
-  "claude-opus-4": { baseUrl: "https://api.anthropic.com/v1", apiKeyEnv: "UPSTREAM_ANTHROPIC_API_KEY" },
-  "gemini-2.5-pro": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: "UPSTREAM_GEMINI_API_KEY" },
-  "gemini-2.0-flash": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: "UPSTREAM_GEMINI_API_KEY" },
-  "gemini-1.5-pro": { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKeyEnv: "UPSTREAM_GEMINI_API_KEY" },
-  "deepseek-chat": { baseUrl: "https://api.deepseek.com/v1", apiKeyEnv: "UPSTREAM_DEEPSEEK_API_KEY" },
-  "deepseek-reasoner": { baseUrl: "https://api.deepseek.com/v1", apiKeyEnv: "UPSTREAM_DEEPSEEK_API_KEY" },
-  "llama-3.3-70b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "UPSTREAM_GROQ_API_KEY" },
-  "llama-3.1-8b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "UPSTREAM_GROQ_API_KEY" },
-  "mixtral-8x7b": { baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "UPSTREAM_GROQ_API_KEY" },
-};
-
-const LEGACY_DEFAULT_BASE_URL = "https://api.openai.com/v1";
-
-type ApiFormat = "openai" | "anthropic";
-
-type ProviderConfig = {
-  providerId: number;
-  baseUrl: string;
-  apiKey: string;
-  apiFormat: ApiFormat;
-  modelName: string;
-  pricingPrompt: number;
-  pricingCompletion: number;
-};
-
-async function resolveProviderForModel(modelName: string): Promise<ProviderConfig | null> {
-  // 1. Try database — models joined with providers
-  try {
-    const { db } = await import("./db");
-    const { eq, and } = await import("drizzle-orm");
-    const { models: m, providers: p } = await import("@shared/schema");
-
-    const [row] = await db
-      .select({
-        providerId: m.providerId,
-        baseUrl: p.baseUrl,
-        apiKey: p.apiKey,
-        providerName: p.name,
-        modelId: m.modelId,
-        pricingPrompt: m.pricingPrompt,
-        pricingCompletion: m.pricingCompletion,
-      })
-      .from(m)
-      .innerJoin(p, eq(m.providerId, p.id))
-      .where(and(eq(m.modelId, modelName), eq(p.isEnabled, true), eq(m.isEnabled, true)))
-      .limit(1);
-
-    if (row) {
-      return {
-        providerId: row.providerId,
-        baseUrl: row.baseUrl,
-        apiKey: row.apiKey,
-        apiFormat: row.providerName.toLowerCase().includes("anthropic") ? "anthropic" : "openai",
-        modelName: row.modelId,
-        pricingPrompt: row.pricingPrompt ?? 0,
-        pricingCompletion: row.pricingCompletion ?? 0,
-      };
-    }
-  } catch (err) {
-    console.error("[resolveProviderForModel] DB lookup failed:", err);
-  }
-
-  // 2. Fallback to legacy env-var-based mapping
-  const legacy = LEGACY_PROVIDER_MAP[modelName];
-  if (legacy) {
-    const apiKey = process.env[legacy.apiKeyEnv];
-    if (apiKey) {
-      return {
-        providerId: 0,
-        baseUrl: legacy.baseUrl,
-        apiKey,
-        apiFormat: modelName.startsWith("claude") ? "anthropic" : "openai",
-        modelName,
-        pricingPrompt: 0.000003,
-        pricingCompletion: 0.000012,
-      };
-    }
-  }
-
-  // 3. Last resort — default OpenAI base if key is set
-  const defaultKey = process.env.UPSTREAM_OPENAI_API_KEY;
-  if (defaultKey) {
-    const defaultBase = process.env.UPSTREAM_OPENAI_BASE_URL || LEGACY_DEFAULT_BASE_URL;
-    return {
-      providerId: 0,
-      baseUrl: defaultBase,
-      apiKey: defaultKey,
-      apiFormat: "openai",
-      modelName,
-      pricingPrompt: 0.000003,
-      pricingCompletion: 0.000012,
-    };
-  }
-
-  return null;
-}
-
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   const authRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -662,7 +555,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const workspace = await storage.getWorkspaceByApiKey(rawKey);
       if (!workspace) return res.status(401).json({ error: { message: "Invalid API key", type: "auth_error" } });
       workspaceId = workspace.id;
-      // get apiKey record
       const keyHash = createHash("sha256").update(rawKey).digest("hex");
       const [keyRecord] = await import("drizzle-orm").then(async ({ eq: _eq }) => {
         const { apiKeys: ak } = await import("@shared/schema");
@@ -671,7 +563,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       });
       apiKeyId = keyRecord?.id ?? null;
     } else if (req.isAuthenticated?.() && req.user) {
-      // Allow session-authenticated requests too (from playground UI)
       const user = req.user as User;
       const workspaces = await storage.listWorkspaces(user.id);
       workspaceId = workspaces[0]?.id ?? null;
@@ -682,316 +573,57 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
 
     try {
-      const body = req.body as {
-        model?: string;
-        messages?: Array<{ role: string; content: string }>;
-        stream?: boolean;
-        max_tokens?: number;
-        temperature?: number;
-        [key: string]: unknown;
-      };
-
+      const body = req.body as Record<string, unknown>;
       const modelName = typeof body.model === "string" ? body.model : "gpt-4o-mini";
-      const isStream = body.stream === true;
 
-      const providerConfig = await resolveProviderForModel(modelName);
-      if (!providerConfig) {
-        return res.status(400).json({ error: { message: `Unsupported model: ${modelName}`, type: "invalid_model" } });
-      }
-
-      const startTime = Date.now();
-
-      // Build the upstream request based on the provider's API format
-      const isAnthropic = providerConfig.apiFormat === "anthropic";
-      const upstreamPath = isAnthropic ? "/messages" : "/chat/completions";
-      const upstreamUrl = `${providerConfig.baseUrl.replace(/\/+$/, "")}${upstreamPath}`;
-
-      let upstreamHeaders: Record<string, string>;
-      let upstreamBody: Record<string, unknown>;
-
-      if (isAnthropic) {
-        // Extract system prompt from messages for Anthropic format
-        const msgs = body.messages || [];
-        const systemMsg = msgs.find((m: any) => m.role === "system");
-        const chatMsgs = systemMsg ? msgs.filter((m: any) => m.role !== "system") : msgs;
-
-        upstreamHeaders = {
-          "Content-Type": "application/json",
-          "x-api-key": providerConfig.apiKey,
-          "anthropic-version": "2023-06-01",
-        };
-
-        upstreamBody = {
-          model: providerConfig.modelName,
-          messages: chatMsgs.length > 0 ? chatMsgs : [{ role: "user", content: "..." }],
-          max_tokens: body.max_tokens ?? 1024,
-          stream: isStream,
-        };
-        if (systemMsg) {
-          upstreamBody.system = systemMsg.content;
-        }
-        if (body.temperature !== undefined) {
-          upstreamBody.temperature = body.temperature;
-        }
-      } else {
-        upstreamHeaders = {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${providerConfig.apiKey}`,
-        };
-
-        upstreamBody = {
-          model: providerConfig.modelName,
-          messages: body.messages,
-          stream: isStream,
-          max_tokens: body.max_tokens,
-          temperature: body.temperature,
-        };
-      }
-
-      const response = await fetch(upstreamUrl, {
-        method: "POST",
-        headers: upstreamHeaders,
-        body: JSON.stringify(upstreamBody),
-      });
-
-      // ── Streaming ──────────────────────────────────────────────────────
-      if (isStream) {
-        res.setHeader("Content-Type", "text/event-stream");
-        res.setHeader("Cache-Control", "no-cache");
-        res.setHeader("Connection", "keep-alive");
-
-        let promptTokens = 0;
-        let completionTokens = 0;
-        let streamId = "";
-        let streamCreated = Math.floor(Date.now() / 1000);
-        let streamModel = providerConfig.modelName;
-
-        const reader = response.body?.getReader();
-        if (!reader) {
-          return res.status(502).json({ error: { message: "Failed to read upstream response" } });
-        }
-
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        if (isAnthropic) {
-          // Anthropic SSE format: event + data lines
-          let currentEvent = "";
-
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-
-            for (const line of lines) {
-              if (line.startsWith("event: ")) {
-                currentEvent = line.slice(7).trim();
-              } else if (line.startsWith("data: ")) {
-                const raw = line.slice(6).trim();
-                if (!raw) continue;
-
-                try {
-                  const parsed = JSON.parse(raw);
-
-                  if (currentEvent === "message_start" && parsed.message) {
-                    streamId = parsed.message.id || streamId;
-                    streamModel = parsed.message.model || streamModel;
-                    if (parsed.message.usage) {
-                      promptTokens = parsed.message.usage.input_tokens || 0;
-                    }
-                    // Emit opening chunk with role
-                    const chunk = {
-                      id: streamId,
-                      object: "chat.completion.chunk",
-                      created: streamCreated,
-                      model: streamModel,
-                      choices: [{ index: 0, delta: { role: "assistant" } }],
-                    };
-                    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-                  } else if (currentEvent === "content_block_delta" && parsed.delta?.type === "text_delta") {
-                    const chunk = {
-                      id: streamId,
-                      object: "chat.completion.chunk",
-                      created: streamCreated,
-                      model: streamModel,
-                      choices: [{ index: 0, delta: { content: parsed.delta.text } }],
-                    };
-                    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-                  } else if (currentEvent === "message_delta") {
-                    completionTokens = parsed.usage?.output_tokens || 0;
-                    const total = promptTokens + completionTokens;
-                    const chunk = {
-                      id: streamId,
-                      object: "chat.completion.chunk",
-                      created: streamCreated,
-                      model: streamModel,
-                      choices: [{ index: 0, delta: {} }],
-                      usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: total },
-                    };
-                    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-                  } else if (currentEvent === "message_stop") {
-                    res.write("data: [DONE]\n\n");
-                  }
-                } catch {}
-              }
-            }
-          }
-        } else {
-          // OpenAI SSE format
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-
-            for (const line of lines) {
-              if (line.startsWith("data: ")) {
-                const data = line.slice(6).trim();
-                if (data === "[DONE]") {
-                  res.write("data: [DONE]\n\n");
-                  continue;
-                }
-                try {
-                  const parsed = JSON.parse(data);
-                  if (parsed.usage) {
-                    promptTokens = parsed.usage.prompt_tokens || 0;
-                    completionTokens = parsed.usage.completion_tokens || 0;
-                  }
-                  if (parsed.choices?.[0]?.delta) {
-                    if (parsed.usage) {
-                      promptTokens = parsed.usage.prompt_tokens || 0;
-                      completionTokens = parsed.usage.completion_tokens || 0;
-                    }
-                  }
-                } catch {}
-                res.write(`data: ${data}\n\n`);
-              }
-            }
-          }
-        }
-
-        if (!response.ok) {
-          res.write(`data: {"error":"Upstream request failed"}\n\n`);
-        }
-
-        res.write("data: [DONE]\n\n");
-        res.end();
-
-        const totalTokens = promptTokens + completionTokens;
-        const costUsd = (promptTokens * providerConfig.pricingPrompt) + (completionTokens * providerConfig.pricingCompletion);
-        storage.logUsage({
-          workspaceId,
-          apiKeyId: apiKeyId ?? undefined,
-          providerId: providerConfig.providerId,
-          modelName,
-          promptTokens,
-          completionTokens,
-          totalTokens,
-          costUsd,
-          status: response.ok ? 200 : response.status,
-          durationMs: Date.now() - startTime,
-        }).catch(() => {});
-
-        return;
-      }
-
-      // ── Non-streaming ─────────────────────────────────────────────────
-      const raw = await response.json() as Record<string, unknown>;
-
-      if (!response.ok) {
-        const errMsg = (raw.error as any)?.message || (raw.error as any)?.error?.message || "Upstream provider error";
-        storage.logUsage({
-          workspaceId,
-          apiKeyId: apiKeyId ?? undefined,
-          providerId: providerConfig.providerId,
-          modelName,
-          promptTokens: 0,
-          completionTokens: 0,
-          totalTokens: 0,
-          costUsd: 0,
-          status: response.status,
-          durationMs: Date.now() - startTime,
-        }).catch(() => {});
-        return res.status(response.status).json({ error: { message: errMsg, type: "provider_error" } });
-      }
-
-      // Normalize response to OpenAI format
-      let responseBody: Record<string, unknown>;
-      let promptTokens = 0;
-      let completionTokens = 0;
-
-      if (isAnthropic) {
-        const anthropic = raw as any;
-        // Extract text from content blocks
-        let content = "";
-        if (Array.isArray(anthropic.content)) {
-          content = anthropic.content
-            .filter((b: any) => b.type === "text")
-            .map((b: any) => b.text)
-            .join("");
-        } else if (typeof anthropic.content === "string") {
-          content = anthropic.content;
-        }
-
-        promptTokens = anthropic.usage?.input_tokens || 0;
-        completionTokens = anthropic.usage?.output_tokens || 0;
-
-        const stopMap: Record<string, string> = { end_turn: "stop", max_tokens: "length", stop_sequence: "stop" };
-
-        responseBody = {
-          id: anthropic.id || `msg_${randomBytes(8).toString("hex")}`,
-          object: "chat.completion",
-          created: Math.floor(Date.now() / 1000),
-          model: anthropic.model || providerConfig.modelName,
-          choices: [
-            {
-              index: 0,
-              message: {
-                role: "assistant",
-                content,
-              },
-              finish_reason: stopMap[anthropic.stop_reason] || anthropic.stop_reason || "stop",
-            },
-          ],
-          usage: {
-            prompt_tokens: promptTokens,
-            completion_tokens: completionTokens,
-            total_tokens: promptTokens + completionTokens,
-          },
-        };
-      } else {
-        responseBody = raw;
-        const usage = raw.usage as any;
-        promptTokens = usage?.prompt_tokens || 0;
-        completionTokens = usage?.completion_tokens || 0;
-      }
-
-      const totalTokens = promptTokens + completionTokens;
-      const costUsd = (promptTokens * providerConfig.pricingPrompt) + (completionTokens * providerConfig.pricingCompletion);
-
-      storage.logUsage({
-        workspaceId,
-        apiKeyId: apiKeyId ?? undefined,
-        providerId: providerConfig.providerId,
-        modelName,
-        promptTokens,
-        completionTokens,
-        totalTokens,
-        costUsd,
-        status: 200,
-        durationMs: Date.now() - startTime,
-      }).catch(() => {});
-
-      return res.json(responseBody);
+      const { resolveAndRoute } = await import("./gateway/router");
+      await resolveAndRoute(modelName, body, res, workspaceId, apiKeyId);
     } catch (err) {
       console.error("[v1/chat/completions] error:", err);
-      return res.status(500).json({ error: { message: "Internal gateway error", type: "server_error" } });
+      if (!res.headersSent) {
+        return res.status(500).json({ error: { message: "Internal gateway error", type: "server_error" } });
+      }
     }
+  });
+
+  // ── Gateway health endpoint ────────────────────────────────────────────────
+  app.get("/api/gateway/providers/health", requireAuth, async (req, res) => {
+    const { getAllHealthSnapshots } = await import("./gateway/health");
+    const allProviders = await storage.listProviders();
+    const snapshots = getAllHealthSnapshots();
+
+    const result = allProviders.map((p) => {
+      const snap = snapshots.get(p.id);
+      return {
+        providerId: p.id,
+        name: p.name,
+        displayName: p.displayName,
+        isEnabled: p.isEnabled,
+        state: snap?.state ?? "closed",
+        p99LatencyMs: snap?.p99LatencyMs ?? 0,
+        errorRate: snap?.errorRate ?? 0,
+        requestCount: snap?.requestCount ?? 0,
+        errorCount: snap?.errorCount ?? 0,
+      };
+    });
+
+    return res.json(result);
+  });
+
+  // ── SDK snippet endpoint ───────────────────────────────────────────────────
+  app.get("/api/workspaces/:id/sdk-snippet", requireAuth, async (req, res) => {
+    const workspaceId = Number(req.params.id);
+    if (!Number.isFinite(workspaceId)) return res.status(400).json({ message: "Invalid workspace ID" });
+
+    const workspace = await storage.getWorkspaceById(workspaceId);
+    if (!workspace) return res.status(404).json({ message: "Workspace not found" });
+
+    const user = req.user as User;
+    if (workspace.ownerId !== user.id) return res.status(403).json({ message: "Forbidden" });
+
+    const publicUrl = getPublicUrl(req);
+    const { toCodeSnippet } = await import("./gateway/sdk");
+    return res.json({ snippet: toCodeSnippet("YOUR_API_KEY", publicUrl), baseUrl: publicUrl });
   });
 
   // ── Playground conversations ────────────────────────────────────────────

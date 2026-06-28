@@ -30,6 +30,7 @@ import Playground from "@/pages/Playground";
 import ModelsPage from "@/pages/Models";
 import ModelDetail from "@/pages/ModelDetail";
 import ProvidersPage from "@/pages/Providers";
+import GatewayHealth from "@/pages/GatewayHealth";
 import Leaderboards from "@/pages/Leaderboards";
 import Pricing from "@/pages/Pricing";
 import Account from "@/pages/Account";
@@ -142,6 +143,9 @@ function Router() {
       </Route>
       <Route path="/api-keys">
         {() => <ProtectedWorkspaceLayoutRoute component={ApiKeys} />}
+      </Route>
+      <Route path="/gateway/health">
+        {() => <ProtectedWorkspaceLayoutRoute component={GatewayHealth} />}
       </Route>
       <Route path="/account">
         {() => <ProtectedWorkspaceLayoutRoute component={Account} />}

@@ -62,6 +62,8 @@ export interface IStorage {
     costUsd: number;
     status: number;
     durationMs?: number;
+    routingAttempts?: unknown;
+    attemptCount?: number;
   }): Promise<void>;
 
   getUsageStats(workspaceId: number, days?: number): Promise<{
@@ -258,8 +260,10 @@ export class DatabaseStorage implements IStorage {
     costUsd: number;
     status: number;
     durationMs?: number;
+    routingAttempts?: unknown;
+    attemptCount?: number;
   }): Promise<void> {
-    await db.insert(usageLogs).values(data);
+    await db.insert(usageLogs).values(data as any);
   }
 
   async getUsageStats(workspaceId: number, days = 30): Promise<{

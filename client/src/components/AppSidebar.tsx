@@ -11,6 +11,7 @@ import {
   CreditCard,
   Settings,
   UserCircle,
+  HeartPulse,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -48,6 +49,7 @@ const sections = [
     label: "Development",
     items: [
       { href: "/keys", label: "API Keys", icon: KeyRound },
+      { href: "/gateway/health", label: "Provider Health", icon: HeartPulse },
     ],
   },
   {
