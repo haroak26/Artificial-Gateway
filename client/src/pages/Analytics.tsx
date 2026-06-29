@@ -35,10 +35,11 @@ export default function Analytics() {
       <PageHeader
         title="Analytics"
         subtitle="Detailed usage trends and performance metrics"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <Stat icon={<Activity className="h-3.5 w-3.5" />} label="Total Requests" value={usage ? formatNumber(usage.totalRequests) : "-"} />
             <Stat icon={<Database className="h-3.5 w-3.5" />} label="Total Tokens" value={usage ? formatNumber(usage.totalTokens) : "-"} />

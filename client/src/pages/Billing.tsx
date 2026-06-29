@@ -35,10 +35,11 @@ export default function Billing() {
       <PageHeader
         title="Billing"
         subtitle="Manage your subscription and payment history"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Stat icon={<DollarSign className="h-3.5 w-3.5" />} label="Monthly Spend" value="$0.00" />
             <Stat icon={<CreditCard className="h-3.5 w-3.5" />} label="Current Plan" value={planInfo.label} />

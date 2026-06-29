@@ -29,7 +29,7 @@ export function CodeBlock({
         </span>
         <button
           onClick={copy}
-          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
             copied
               ? "text-brand"
               : "text-muted-foreground hover:text-foreground"
@@ -210,7 +210,7 @@ export function FrameworkPicker({
           <button
             key={f.id}
             onClick={() => setFw(f.id)}
-            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               fw === f.id
                 ? "bg-brand text-white"
                 : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"

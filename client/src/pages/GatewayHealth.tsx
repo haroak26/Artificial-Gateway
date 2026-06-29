@@ -78,10 +78,11 @@ export default function GatewayHealth() {
       <PageHeader
         title="Provider Health"
         subtitle="Real-time circuit breaker status and latency for all configured providers"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <Panel>
             <PanelHeader>
               <div>

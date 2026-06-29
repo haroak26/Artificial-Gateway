@@ -135,10 +135,11 @@ export default function ApiKeys() {
       <PageHeader
         title="API Keys"
         subtitle="Manage your API keys for accessing the gateway"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           {showNewKey && (
             <Panel>
               <PanelHeader>
@@ -156,7 +157,7 @@ export default function ApiKeys() {
                     type="button"
                     data-testid="button-copy-new-key"
                     onClick={() => copyToClipboard(showNewKey)}
-                    className="flex size-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
@@ -189,7 +190,7 @@ export default function ApiKeys() {
                   data-testid="button-create-key"
                   onClick={() => createKey.mutate(newKeyName || "Default")}
                   disabled={createKey.isPending}
-                  className="inline-flex h-9 items-center gap-1.5 border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {createKey.isPending ? "Creating..." : "Create Key"}
@@ -235,7 +236,7 @@ export default function ApiKeys() {
                           deleteKey.mutate(key.id);
                         }
                       }}
-                      className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

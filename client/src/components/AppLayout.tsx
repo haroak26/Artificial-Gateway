@@ -10,18 +10,8 @@ import {
   DropdownItem,
   DropdownSeparator,
 } from "@/components/dropdown";
-import { LogoIcon } from "@/components/LogoIcon";
-
-function LogoFull({ className = "h-9 w-auto" }: { className?: string }) {
-  return (
-    <span className={className + " flex items-center gap-2"}>
-      <LogoIcon className="h-5 w-5" />
-      <span className="font-medium tracking-tight text-foreground">
-        Artificial Gateway
-      </span>
-    </span>
-  );
-}
+import { LogoFull } from "@/components/LogoFull";
+import { Footer } from "@/components/Footer";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
@@ -46,14 +36,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   if (isAuthPage) {
     return (
-      <div className="fixed inset-0 flex bg-background font-sans text-foreground">
-        <div className="relative mx-auto flex h-full w-full max-w-[67.5rem] flex-col border-x border-border overflow-hidden">
-          <div className="flex justify-center pt-8">
-            <Link href="/">
-              <LogoFull />
-            </Link>
-          </div>
-          <div className="flex flex-1 items-center justify-center px-6 overflow-hidden">
+      <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
+        <div className="mx-auto flex w-full max-w-[67.5rem] flex-1 flex-col border-x border-border">
+          <div className="flex flex-1 items-center justify-center px-6">
             {children}
           </div>
         </div>
@@ -63,11 +48,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
-      <div className="mx-auto w-full max-w-[67.5rem] border-x border-border">
+      <div className="mx-auto flex w-full max-w-[67.5rem] flex-1 flex-col border-x border-border">
         <header className="sticky top-0 z-50 border-b border-border bg-background">
-          <div className="flex h-14 items-center justify-between md:h-20 px-4 md:px-20">
+          <div className="flex h-14 items-center justify-between md:h-20 pl-6 md:pl-16 pr-6 md:pr-20">
             <Link href="/" className="flex items-center">
-              <LogoFull className="h-9 w-auto" />
+              <LogoFull className="h-12 w-auto" />
             </Link>
 
             <div className="flex items-center gap-2">
@@ -133,7 +118,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <>
                     <span className="hidden text-sm text-muted-foreground sm:inline">{user.name}</span>
                     <Button size="sm" variant="outline" asChild>
-                      <Link href="/dashboard">Open workspace</Link>
+                      <Link href="/home">Open workspace</Link>
                     </Button>
                     <button
                       onClick={logout}
@@ -145,7 +130,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   </>
                 ) : (
                   <>
-                    <Button size="sm" variant="outline" asChild>
+                    <Button size="sm" variant="secondary" asChild>
                       <Link href="/auth?mode=signin">Sign in</Link>
                     </Button>
                     <Button size="sm" asChild>
@@ -158,7 +143,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <div className="flex items-center gap-1.5 md:hidden">
                 {user ? (
                   <Button size="sm" variant="outline" asChild>
-                    <Link href="/dashboard">Workspace</Link>
+                    <Link href="/home">Workspace</Link>
                   </Button>
                 ) : (
                   <Button size="sm" asChild>
@@ -242,7 +227,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 </div>
               ) : (
                 <div className="px-5 py-4">
-                  <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Button variant="secondary" size="sm" className="w-full" asChild>
                     <Link href="/auth?mode=signin">Sign in</Link>
                   </Button>
                 </div>
@@ -252,6 +237,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </header>
 
         <main className="flex flex-1 flex-col">{children}</main>
+        <Footer />
       </div>
     </div>
   );

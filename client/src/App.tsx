@@ -31,6 +31,7 @@ import ModelDetail from "@/pages/ModelDetail";
 import ProvidersPage from "@/pages/Providers";
 import GatewayHealth from "@/pages/GatewayHealth";
 import Cache from "@/pages/Cache";
+import Guardrails from "@/pages/Guardrails";
 import Leaderboards from "@/pages/Leaderboards";
 import ModelAnalysis from "@/pages/ModelAnalysis";
 import Benchmarks from "@/pages/Benchmarks";
@@ -119,8 +120,14 @@ function Router() {
       </Route>
 
       {/* Protected routes - workspace pages with sidebar */}
-      <Route path="/dashboard">
+      <Route path="/home">
         {() => <ProtectedWorkspaceLayoutRoute component={Dashboard} />}
+      </Route>
+      <Route path="/dashboard">
+        {() => {
+          window.location.href = "/home";
+          return null;
+        }}
       </Route>
       <Route path="/activity">
         {() => <ProtectedWorkspaceLayoutRoute component={Activity} />}
@@ -151,6 +158,15 @@ function Router() {
       </Route>
       <Route path="/gateway/health">
         {() => <ProtectedWorkspaceLayoutRoute component={GatewayHealth} />}
+      </Route>
+      <Route path="/guardrails">
+        {() => <ProtectedWorkspaceLayoutRoute component={Guardrails} />}
+      </Route>
+      <Route path="/firewall">
+        {() => {
+          window.location.href = "/guardrails";
+          return null;
+        }}
       </Route>
       <Route path="/cache">
         {() => <ProtectedWorkspaceLayoutRoute component={Cache} />}

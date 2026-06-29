@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { Button } from "@/components/button";
 import { TextInput } from "@/components/text-input";
 import { apiUrl } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ export default function ForgotPassword() {
               placeholder="Email address"
               required
             />
-            <button type="submit" className="w-full h-11 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium">Send reset link</button>
+            <Button type="submit" size="small" tone="brand" className="w-full">Send reset link</Button>
           </form>
         )}
         <p className="mt-6 text-center text-[13px] text-muted-foreground">

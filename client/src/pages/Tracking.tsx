@@ -40,10 +40,11 @@ export default function Tracking() {
       <PageHeader
         title="Tracking"
         subtitle="Trace individual requests and monitor latency"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <Panel>
             <PanelHeader>
               <PanelTitle>Request Traces</PanelTitle>

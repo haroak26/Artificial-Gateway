@@ -30,9 +30,9 @@ export function ErrorPage({
             Try Again
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/dashboard">
+            <Link href="/home">
               <ArrowLeft className="h-3.5 w-3.5" />
-              Dashboard
+              Home
             </Link>
           </Button>
         </div>

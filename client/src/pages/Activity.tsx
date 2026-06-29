@@ -15,10 +15,11 @@ export default function Activity() {
       <PageHeader
         title="Activity"
         subtitle="Recent activity across your workspace"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <Panel>
             <PanelHeader>
               <PanelTitle>Recent Events</PanelTitle>

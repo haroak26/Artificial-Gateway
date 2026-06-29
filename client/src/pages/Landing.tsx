@@ -4,7 +4,6 @@ import { Link } from "wouter";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/text-input";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Section } from "@/components/system/section";
 import { SectionHeading } from "@/components/system/section-heading";
 import {
@@ -100,7 +99,7 @@ export default function Home() {
             transition={{ duration: 0.3, ease: "easeOut" }}
             className="relative"
           >
-            <div className="mb-6 inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <div className="mb-6 inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               <span className="size-1.5 bg-brand" aria-hidden />
               <span className="bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">New</span>
               Cloud API available in beta.
@@ -125,7 +124,7 @@ export default function Home() {
       {/* Company logos */}
       <section className="border-t border-border px-6 md:px-20 py-14 md:py-18">
         <div className="mx-auto max-w-5xl">
-          <p className="text-center text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground/50 mb-10">
+          <p className="text-center text-[11px] font-sans uppercase tracking-[0.14em] text-muted-foreground/50 mb-10">
             Serving models from every major provider
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-8">
@@ -136,9 +135,9 @@ export default function Home() {
 
       {/* Video / Demo */}
       <section className="border-t border-border px-6 md:px-20 py-12 md:py-16">
-        <div className="aspect-video w-full border border-border bg-card flex items-center justify-center">
+        <div className="aspect-video w-full rounded-lg border border-border bg-card flex items-center justify-center">
           <div className="text-center">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Demo Video</p>
+            <p className="font-sans text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Demo Video</p>
             <p className="mt-2 text-sm text-muted-foreground">Gateway dashboard preview</p>
           </div>
         </div>
@@ -156,7 +155,7 @@ export default function Home() {
           <ul className="space-y-4">
             {features.map((feature, i) => (
               <li key={i} className="flex items-start gap-3 text-[15px] leading-[200%]">
-                <span className="mt-0 shrink-0 text-muted-foreground font-mono text-xs">[*]</span>
+                <span className="mt-0 shrink-0 text-muted-foreground font-sans text-xs">[*]</span>
                 <div>
                   <strong className="font-semibold text-foreground">{feature.label}</strong>
                   <span className="text-muted-foreground"> — {feature.desc}</span>
@@ -187,7 +186,7 @@ export default function Home() {
               { step: "03", title: "Scale", desc: "Automatic routing to the fastest provider with hard cost limits per project." },
             ].map((item, i) => (
               <div key={i} className="relative flex flex-col items-start gap-3">
-                <span className="flex size-8 items-center justify-center border border-border bg-card text-xs font-mono font-medium">
+                <span className="flex w-8 h-8 items-center justify-center rounded-lg border border-border bg-card text-xs font-sans font-medium">
                   {item.step}
                 </span>
                 <div>
@@ -209,33 +208,33 @@ export default function Home() {
             subtitle="Performance, reliability, and security out of the box."
           />
           <div className="mt-10 grid gap-4 md:grid-cols-2">
-            <div className="border border-border bg-card p-6 md:row-span-2 flex flex-col justify-between">
+            <div className="rounded-lg border border-border bg-card p-6 md:row-span-2 flex flex-col justify-between">
               <div>
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Performance</span>
+                <span className="font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Performance</span>
                 <h4 className="mt-2 text-lg font-bold tracking-tight">Sub-10ms routing</h4>
                 <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
                   Real-time telemetry across all endpoints routes each request to the fastest available instance.
                 </p>
               </div>
-              <div className="mt-8 font-mono text-3xl font-bold tracking-tight">10ms</div>
+              <div className="mt-8 font-sans text-3xl font-bold tracking-tight">10ms</div>
             </div>
-            <div className="border border-border bg-card p-5 flex flex-col justify-between">
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Coverage</span>
+            <div className="rounded-lg border border-border bg-card p-5 flex flex-col justify-between">
+              <span className="font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Coverage</span>
               <div>
-                <div className="font-mono text-2xl font-semibold">15+</div>
+                <div className="font-sans text-2xl font-semibold">15+</div>
                 <div className="text-xs text-muted-foreground">Model providers</div>
               </div>
             </div>
-            <div className="border border-border bg-card p-5 flex flex-col justify-between">
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Reliability</span>
+            <div className="rounded-lg border border-border bg-card p-5 flex flex-col justify-between">
+              <span className="font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Reliability</span>
               <div>
-                <div className="font-mono text-2xl font-semibold">99.9%</div>
+                <div className="font-sans text-2xl font-semibold">99.9%</div>
                 <div className="text-xs text-muted-foreground">Uptime guarantee</div>
               </div>
             </div>
-            <div className="border border-border bg-card p-5 flex items-center justify-between md:col-span-2">
+            <div className="rounded-lg border border-border bg-card p-5 flex items-center justify-between md:col-span-2">
               <div>
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Security</span>
+                <span className="font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Security</span>
                 <div className="mt-1 text-sm font-medium">No data stored. Self-host available. MIT licensed.</div>
               </div>
               <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -249,7 +248,7 @@ export default function Home() {
         <div className="mx-auto max-w-2xl">
           <h3 className="text-base font-bold tracking-tight">Built for privacy first</h3>
           <div className="mt-3 flex items-start gap-3 text-[15px] leading-[200%]">
-            <span className="mt-0 shrink-0 text-muted-foreground font-mono text-xs">[*]</span>
+            <span className="mt-0 shrink-0 text-muted-foreground font-sans text-xs">[*]</span>
             <div>
               <p className="text-muted-foreground">
                 Artificial Gateway does not store any of your prompts or context data. All requests pass through in memory and are forwarded directly to the provider. Self-host for complete data control.
@@ -292,7 +291,7 @@ export default function Home() {
           </p>
           <div className="mt-6 flex flex-wrap gap-6">
             {modelProviders.map((name) => (
-              <div key={name} className="font-mono text-xs tracking-tight text-muted-foreground/50">{name}</div>
+              <div key={name} className="font-sans text-xs tracking-tight text-muted-foreground/50">{name}</div>
             ))}
           </div>
           <div className="mt-8">
@@ -303,40 +302,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Email Subscription */}
-      <section className="border-t border-border px-6 md:px-20 py-16 md:py-20">
-        <div className="mx-auto max-w-md text-center">
-          <h3 className="text-base font-bold tracking-tight">Be the first to know when we release new features</h3>
-          <p className="mt-2 text-[15px] text-muted-foreground">Join the waitlist for early access.</p>
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="mt-6 flex gap-2"
-          >
-            <TextInput
-              type="email"
-              placeholder="Email address"
-              required
-              className="flex-1"
-            />
-            <Button type="submit" size="default">Subscribe</Button>
-          </form>
-        </div>
-      </section>
-
-      {/* Legal Bar */}
-      <div className="border-t border-border px-6 md:px-20">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="text-xs text-muted-foreground">
-              &copy; {new Date().getFullYear()} Artificial Gateway
-            </span>
-            <Link href="/brand" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Brand</Link>
-            <Link href="/legal/privacy" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Privacy</Link>
-            <Link href="/legal/terms" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Terms</Link>
-          </div>
-          <ThemeToggle />
-        </div>
-      </div>
     </>
   );
 }

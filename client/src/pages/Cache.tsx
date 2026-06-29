@@ -49,12 +49,13 @@ export default function Cache() {
       <PageHeader
         title="Semantic Cache"
         subtitle="Response caching by semantic similarity — reduce costs and latency"
+        width="full"
         actions={
           <button
             type="button"
             onClick={() => clearCache.mutate(undefined)}
             disabled={clearCache.isPending || !stats?.totalEntries}
-            className="inline-flex h-7 items-center gap-1.5 border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
           >
             <Trash2 className="h-3 w-3" />
             Clear All
@@ -63,7 +64,7 @@ export default function Cache() {
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <Stat
               icon={<Database className="h-3.5 w-3.5" />}
@@ -97,7 +98,7 @@ export default function Cache() {
                     const model = window.prompt("Model name to clear (leave empty for all):");
                     if (model !== null) clearCache.mutate(model || undefined);
                   }}
-                  className="inline-flex h-7 items-center gap-1.5 border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <Trash2 className="h-3 w-3" />
                   Clear Model

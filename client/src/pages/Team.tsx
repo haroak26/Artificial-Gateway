@@ -21,10 +21,11 @@ export default function Team() {
       <PageHeader
         title="Team"
         subtitle="Manage workspace members and roles"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <Panel>
             <PanelHeader>
               <div>
@@ -43,7 +44,7 @@ export default function Team() {
                 />
                 <button
                   type="button"
-                  className="inline-flex h-9 items-center gap-1.5 border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   Send Invite

@@ -19,10 +19,11 @@ export default function Account() {
       <PageHeader
         title="Account"
         subtitle="Manage your account settings"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <Panel>
             <PanelHeader>
               <PanelTitle>Profile</PanelTitle>
@@ -85,7 +86,7 @@ export default function Account() {
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex h-9 items-center gap-1.5 border border-destructive/30 bg-background px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive/5"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-destructive/30 bg-background px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive/5"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out

@@ -150,7 +150,7 @@ export default function ModelDetail() {
         }
         actions={
           <Button asChild disabled={!model.isEnabled}>
-            <Link href="/dashboard">
+            <Link href="/home">
               Use in Playground
               <Terminal className="h-4 w-4" />
             </Link>

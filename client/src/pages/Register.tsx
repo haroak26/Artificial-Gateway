@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
 import { useAuth } from "@/hooks/use-auth";
 import { TextInput } from "@/components/text-input";
 import { apiUrl } from "@/lib/utils";
@@ -22,7 +22,7 @@ export default function Register() {
   const [, setLocation] = useLocation();
 
   if (user && step === "account") {
-    setLocation("/dashboard", { replace: true });
+    setLocation("/home", { replace: true });
     return null;
   }
 
@@ -145,7 +145,7 @@ export default function Register() {
               />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <Button type="submit" size="small" tone="brand" className="w-full" disabled={submitting}>
               {submitting ? "Creating account..." : "Create account"}
             </Button>
           </form>
@@ -175,13 +175,13 @@ export default function Register() {
 
         {step === "apikey" && (
           <div className="space-y-4">
-            <div className="border border-border bg-background p-4">
+            <div className="rounded-lg border border-border bg-background p-4">
               <div className="flex items-center gap-2">
                 <code className="flex-1 font-mono text-xs break-all">{createdKey}</code>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(createdKey)}
-                  className="flex size-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
@@ -190,9 +190,9 @@ export default function Register() {
             <Button
               type="button"
               className="w-full"
-              onClick={() => setLocation("/dashboard")}
+              onClick={() => setLocation("/home")}
             >
-              Go to Dashboard
+              Go to Home
             </Button>
           </div>
         )}

@@ -95,6 +95,54 @@ export const apiKeys = pgTable("api_keys", {
   rateLimitRpm: integer("rate_limit_rpm"),
   monthlySpendLimit: doublePrecision("monthly_spend_limit"),
   allowedIps: text("allowed_ips").array(),
+  firewallOverride: jsonb("firewall_override"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const firewallConfigs = pgTable("firewall_configs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().unique(),
+  enabled: boolean("enabled").notNull().default(false),
+  detectionTypes: jsonb("detection_types").notNull().default({
+    injection: { enabled: true, action: "block" },
+    pii: { enabled: true, action: "redact" },
+    codeLeakage: { enabled: false, action: "flag" },
+    topicPolicy: { enabled: false, action: "block" },
+  }),
+  piiTypes: jsonb("pii_types").notNull().default({
+    email: { enabled: true },
+    ssn: { enabled: true },
+    creditCard: { enabled: true },
+    phone: { enabled: true },
+    apiKey: { enabled: true },
+    ipAddress: { enabled: false },
+    awsKey: { enabled: true },
+  }),
+  scannerMode: text("scanner_mode").notNull().default("regex"),
+  modelAccessMode: text("model_access_mode").notNull().default("allow_all"),
+  allowedProviderIds: text("allowed_provider_ids").array(),
+  blockedProviderIds: text("blocked_provider_ids").array(),
+  allowedModelIds: text("allowed_model_ids").array(),
+  blockedModelIds: text("blocked_model_ids").array(),
+  customRegexRules: jsonb("custom_regex_rules").notNull().default([]),
+  blocklist: jsonb("blocklist").notNull().default([]),
+  mlClassifierEnabled: boolean("ml_classifier_enabled").notNull().default(false),
+  llmSecondaryEnabled: boolean("llm_secondary_enabled").notNull().default(false),
+  responseScanningEnabled: boolean("response_scanning_enabled").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const firewallAuditLog = pgTable("firewall_audit_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  apiKeyId: uuid("api_key_id"),
+  modelName: text("model_name"),
+  detectionType: text("detection_type").notNull(),
+  action: text("action").notNull(),
+  matched: text("matched").notNull(),
+  severity: text("severity").notNull(),
+  messagePreview: text("message_preview"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -213,6 +261,78 @@ export const modelSchema = z.object({
   isFeatured: z.boolean().optional(),
 });
 
+export const DETECTION_TYPES = ["injection", "pii", "codeLeakage", "topicPolicy"] as const;
+export type DetectionType = (typeof DETECTION_TYPES)[number];
+export const FIREWALL_ACTIONS = ["block", "redact", "flag", "audit"] as const;
+export type FirewallAction = (typeof FIREWALL_ACTIONS)[number];
+export const SCANNER_MODES = ["regex", "ml", "hybrid"] as const;
+export type ScannerMode = (typeof SCANNER_MODES)[number];
+export const MODEL_ACCESS_MODES = ["allow_all", "block_all", "allow_selected", "block_selected"] as const;
+export type ModelAccessMode = (typeof MODEL_ACCESS_MODES)[number];
+export const PII_TYPES = ["email", "ssn", "creditCard", "phone", "apiKey", "ipAddress", "awsKey"] as const;
+export type PiiType = (typeof PII_TYPES)[number];
+
+export const detectionTypeConfigSchema = z.object({
+  enabled: z.boolean(),
+  action: z.enum(FIREWALL_ACTIONS),
+});
+
+export const piiTypeConfigSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export const firewallConfigUpdateSchema = z.object({
+  enabled: z.boolean().optional(),
+  detectionTypes: z.object({
+    injection: detectionTypeConfigSchema.optional(),
+    pii: detectionTypeConfigSchema.optional(),
+    codeLeakage: detectionTypeConfigSchema.optional(),
+    topicPolicy: detectionTypeConfigSchema.optional(),
+  }).optional(),
+  piiTypes: z.object({
+    email: piiTypeConfigSchema.optional(),
+    ssn: piiTypeConfigSchema.optional(),
+    creditCard: piiTypeConfigSchema.optional(),
+    phone: piiTypeConfigSchema.optional(),
+    apiKey: piiTypeConfigSchema.optional(),
+    ipAddress: piiTypeConfigSchema.optional(),
+    awsKey: piiTypeConfigSchema.optional(),
+  }).optional(),
+  scannerMode: z.enum(SCANNER_MODES).optional(),
+  modelAccessMode: z.enum(MODEL_ACCESS_MODES).optional(),
+  allowedProviderIds: z.array(z.string()).nullable().optional(),
+  blockedProviderIds: z.array(z.string()).nullable().optional(),
+  allowedModelIds: z.array(z.string()).nullable().optional(),
+  blockedModelIds: z.array(z.string()).nullable().optional(),
+  customRegexRules: z.array(z.object({
+    id: z.string(),
+    name: z.string().min(1).max(256),
+    pattern: z.string().min(1),
+    detectionType: z.enum(["injection", "pii", "code", "custom"]),
+    action: z.enum(FIREWALL_ACTIONS),
+    enabled: z.boolean(),
+  })).optional(),
+  blocklist: z.array(z.object({
+    id: z.string(),
+    term: z.string().min(1).max(512),
+    category: z.string().max(128),
+    enabled: z.boolean(),
+  })).optional(),
+  mlClassifierEnabled: z.boolean().optional(),
+  llmSecondaryEnabled: z.boolean().optional(),
+  responseScanningEnabled: z.boolean().optional(),
+});
+
+export const firewallOverrideSchema = z.object({
+  detectionTypes: z.object({
+    injection: detectionTypeConfigSchema.partial().optional(),
+    pii: detectionTypeConfigSchema.partial().optional(),
+    codeLeakage: detectionTypeConfigSchema.partial().optional(),
+    topicPolicy: detectionTypeConfigSchema.partial().optional(),
+  }).optional(),
+  enabled: z.boolean().optional(),
+}).nullable().optional();
+
 export const apiKeyCreateSchema = z.object({
   name: z.string().min(1).max(100).default("Default"),
 });
@@ -222,6 +342,7 @@ export const apiKeyUpdateSchema = z.object({
   rateLimitRpm: z.number().int().positive().max(1000000).nullable().optional(),
   monthlySpendLimit: z.number().min(0).nullable().optional(),
   allowedIps: z.array(z.string()).nullable().optional(),
+  firewallOverride: firewallOverrideSchema,
 });
 
 export const featureCreateSchema = z.object({
@@ -246,3 +367,5 @@ export type Model = typeof models.$inferSelect;
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type Feature = typeof features.$inferSelect;
 export type UsageLog = typeof usageLogs.$inferSelect;
+export type FirewallConfig = typeof firewallConfigs.$inferSelect;
+export type FirewallAuditLogEntry = typeof firewallAuditLog.$inferSelect;

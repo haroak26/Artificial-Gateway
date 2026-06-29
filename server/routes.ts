@@ -19,6 +19,8 @@ import {
   apiKeyUpdateSchema,
   featureCreateSchema,
   featureUpdateSchema,
+  firewallConfigUpdateSchema,
+  firewallOverrideSchema,
   PLAN_LIMITS,
   type User,
   type PlanTier,
@@ -113,6 +115,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: "Too many requests, please try again later." },
+  });
+
+  // ── Root health ─────────────────────────────────────────────────────────
+  app.get("/", (_req, res) => {
+    res.json({ name: "Artificial Gateway API", status: "ok" });
   });
 
   // ── Auth routes ──────────────────────────────────────────────────────────
@@ -351,6 +358,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       rateLimitRpm: k.rateLimitRpm,
       monthlySpendLimit: k.monthlySpendLimit,
       allowedIps: k.allowedIps,
+      firewallOverride: k.firewallOverride,
       lastUsedAt: k.lastUsedAt,
       createdAt: k.createdAt,
     })));
@@ -397,6 +405,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       if (input.rateLimitRpm !== undefined) updates.rateLimitRpm = input.rateLimitRpm;
       if (input.monthlySpendLimit !== undefined) updates.monthlySpendLimit = input.monthlySpendLimit;
       if (input.allowedIps !== undefined) updates.allowedIps = input.allowedIps;
+      if (input.firewallOverride !== undefined) updates.firewallOverride = input.firewallOverride;
       const updated = await storage.updateApiKey(keyId, updates);
       return res.json({
         id: updated.id,
@@ -405,6 +414,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         rateLimitRpm: updated.rateLimitRpm,
         monthlySpendLimit: updated.monthlySpendLimit,
         allowedIps: updated.allowedIps,
+        firewallOverride: updated.firewallOverride,
         lastUsedAt: updated.lastUsedAt,
         createdAt: updated.createdAt,
       });
@@ -469,6 +479,86 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
     await storage.deleteFeature(featureDbId);
     return res.json({ message: "Feature deleted" });
+  });
+
+  // ── Firewall ──────────────────────────────────────────────────────────────
+  app.get("/api/workspaces/:workspaceId/firewall", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const config = await storage.getFirewallConfig(workspaceId);
+      return res.json(config ?? { enabled: false });
+    } catch (err) {
+      console.error("[firewall] get error:", err);
+      return res.status(500).json({ message: "Failed to get firewall config" });
+    }
+  });
+
+  app.put("/api/workspaces/:workspaceId/firewall", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const input = firewallConfigUpdateSchema.parse(req.body);
+      const config = await storage.upsertFirewallConfig(workspaceId, input as Record<string, unknown>);
+      return res.json(config);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      console.error("[firewall] upsert error:", err);
+      return res.status(500).json({ message: "Failed to update firewall config" });
+    }
+  });
+
+  app.get("/api/workspaces/:workspaceId/firewall/logs", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? "50"), 10) || 50, 1), 200);
+      const offset = Math.max(parseInt(String(req.query.offset ?? "0"), 10) || 0, 0);
+      const result = await storage.listFirewallDetections(workspaceId, limit, offset);
+      return res.json(result);
+    } catch (err) {
+      console.error("[firewall] logs error:", err);
+      return res.status(500).json({ message: "Failed to fetch firewall logs" });
+    }
+  });
+
+  app.post("/api/workspaces/:workspaceId/firewall/test", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const workspaceId = req.params.workspaceId as string;
+      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
+      const workspace = await storage.getWorkspaceById(workspaceId);
+      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const { messages } = req.body as { messages?: unknown[] };
+      if (!Array.isArray(messages)) return res.status(400).json({ message: "messages array required" });
+      const { scanPrompt } = await import("./middleware/firewall");
+      const result = await scanPrompt(messages, workspaceId, null);
+      return res.json({
+        blocked: result.shouldBlock,
+        redacted: result.shouldRedact,
+        detectionCount: result.all.length,
+        detections: result.all.map((d) => ({
+          type: d.type,
+          action: d.action,
+          severity: d.severity,
+          matched: d.matched,
+        })),
+        redactedMessages: result.redactedMessages ?? undefined,
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      console.error("[firewall] test error:", err);
+      return res.status(500).json({ message: "Failed to test firewall" });
+    }
   });
 
   // ── Providers ───────────────────────────────────────────────────────────
@@ -734,6 +824,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   async function v1Proxy(req: Request, res: Response, handler: (auth: V1Auth) => Promise<void>) {
     const auth = await authV1Request(req, res);
     if (!auth) return;
+    (req as any).auth = auth;
     const planCheck = await checkPlanLimit(auth);
     if (!planCheck.allowed) {
       res.status(429).json({ error: { message: planCheck.message, type: "quota_error" } });
@@ -742,6 +833,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     await checkKeyRateLimit(req, res, async () => {
       await checkSpendQuota(req, res, async () => {
         await checkIpAllowlist(req, res, async () => {
+          const { handleFirewall } = await import("./middleware/firewall");
+          const { blocked } = await handleFirewall(req, res, auth.workspaceId, auth.apiKeyId);
+          if (blocked) return;
           try {
             await handler(auth);
           } catch (err: any) {

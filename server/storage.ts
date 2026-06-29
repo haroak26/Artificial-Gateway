@@ -9,6 +9,8 @@ import {
   apiKeys,
   usageLogs,
   features,
+  firewallConfigs,
+  firewallAuditLog,
   type User,
   type Workspace,
   type Provider,
@@ -16,6 +18,8 @@ import {
   type ApiKey,
   type Feature,
   type UsageLog,
+  type FirewallConfig,
+  type FirewallAuditLogEntry,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -86,6 +90,20 @@ export interface IStorage {
     requestsByModel: Array<{ modelName: string; requests: number; tokens: number; cost: number }>;
     requestsByFeature: Array<{ featureId: string; requests: number; tokens: number; cost: number }>;
   }>;
+
+  getFirewallConfig(workspaceId: string): Promise<FirewallConfig | undefined>;
+  upsertFirewallConfig(workspaceId: string, data: Record<string, unknown>): Promise<FirewallConfig>;
+  logFirewallDetection(data: {
+    workspaceId: string;
+    apiKeyId?: string;
+    modelName?: string;
+    detectionType: string;
+    action: string;
+    matched: string;
+    severity: string;
+    messagePreview?: string;
+  }): Promise<void>;
+  listFirewallDetections(workspaceId: string, limit?: number, offset?: number): Promise<{ entries: FirewallAuditLogEntry[]; total: number }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -427,6 +445,64 @@ export class DatabaseStorage implements IStorage {
       requestsByModel: byModel,
       requestsByFeature: byFeature as Array<{ featureId: string; requests: number; tokens: number; cost: number }>,
     };
+  }
+  // ── Firewall ────────────────────────────────────────────────────────────────
+  async getFirewallConfig(workspaceId: string): Promise<FirewallConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(firewallConfigs)
+      .where(eq(firewallConfigs.workspaceId, workspaceId))
+      .limit(1);
+    return config;
+  }
+
+  async upsertFirewallConfig(workspaceId: string, data: Record<string, unknown>): Promise<FirewallConfig> {
+    const existing = await this.getFirewallConfig(workspaceId);
+    if (existing) {
+      const [updated] = await db
+        .update(firewallConfigs)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(firewallConfigs.workspaceId, workspaceId))
+        .returning();
+      return updated;
+    }
+    const [created] = await db
+      .insert(firewallConfigs)
+      .values({ workspaceId, ...data } as any)
+      .returning();
+    return created;
+  }
+
+  async logFirewallDetection(data: {
+    workspaceId: string;
+    apiKeyId?: string;
+    modelName?: string;
+    detectionType: string;
+    action: string;
+    matched: string;
+    severity: string;
+    messagePreview?: string;
+  }): Promise<void> {
+    await db.insert(firewallAuditLog).values(data as any);
+  }
+
+  async listFirewallDetections(
+    workspaceId: string,
+    limit = 50,
+    offset = 0
+  ): Promise<{ entries: FirewallAuditLogEntry[]; total: number }> {
+    const [countResult] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(firewallAuditLog)
+      .where(eq(firewallAuditLog.workspaceId, workspaceId));
+    const entries = await db
+      .select()
+      .from(firewallAuditLog)
+      .where(eq(firewallAuditLog.workspaceId, workspaceId))
+      .orderBy(desc(firewallAuditLog.createdAt))
+      .limit(limit)
+      .offset(offset);
+    return { entries, total: Number(countResult?.total ?? 0) };
   }
 }
 

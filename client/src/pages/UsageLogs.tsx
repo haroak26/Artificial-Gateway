@@ -33,6 +33,7 @@ export default function UsageLogs() {
       <PageHeader
         title="Logs"
         subtitle="Detailed usage statistics and history"
+        width="full"
         actions={
           <div className="flex items-center gap-1">
             {([7, 30, 90] as const).map((d) => (
@@ -40,7 +41,7 @@ export default function UsageLogs() {
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`h-7 px-2.5 text-xs font-medium border transition-colors ${
+                className={`h-7 px-2.5 text-xs font-medium rounded-md border transition-colors ${
                   days === d
                     ? "bg-foreground text-background border-foreground"
                     : "bg-background text-muted-foreground hover:text-foreground border-border"
@@ -54,7 +55,7 @@ export default function UsageLogs() {
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Stat icon={<Activity className="h-3.5 w-3.5" />} label="Total Requests" value={usage ? formatNumber(usage.totalRequests) : "-"} />
             <Stat icon={<Database className="h-3.5 w-3.5" />} label="Total Tokens" value={usage ? formatNumber(usage.totalTokens) : "-"} />

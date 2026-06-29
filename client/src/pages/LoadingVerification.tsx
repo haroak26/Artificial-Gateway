@@ -19,7 +19,7 @@ export default function LoadingVerification() {
         if (!res.ok) throw new Error("Verification failed");
         const data = await res.json();
         if (data.verified) {
-          navigate("/dashboard");
+          navigate("/home");
           return true;
         }
       } catch (err: any) {

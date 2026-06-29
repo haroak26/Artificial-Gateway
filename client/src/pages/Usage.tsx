@@ -38,6 +38,7 @@ export default function Usage() {
       <PageHeader
         title="Usage"
         subtitle="Detailed usage breakdown by model and time period"
+        width="full"
         actions={
           <div className="flex items-center gap-1">
             {(["7d", "30d", "90d"] as const).map((p) => (
@@ -45,7 +46,7 @@ export default function Usage() {
                 key={p}
                 type="button"
                 onClick={() => setPeriod(p)}
-                className={`h-7 px-2.5 text-xs font-medium border transition-colors ${
+                className={`h-7 px-2.5 text-xs font-medium rounded-md border transition-colors ${
                   period === p
                     ? "bg-foreground text-background border-foreground"
                     : "bg-background text-muted-foreground hover:text-foreground border-border"
@@ -59,7 +60,7 @@ export default function Usage() {
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Stat icon={<Activity className="h-3.5 w-3.5" />} label="Total Requests" value={usage ? formatNumber(usage.totalRequests) : "-"} />
             <Stat icon={<Database className="h-3.5 w-3.5" />} label="Total Tokens" value={usage ? formatNumber(usage.totalTokens) : "-"} />

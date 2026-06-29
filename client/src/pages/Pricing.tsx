@@ -110,7 +110,7 @@ export default function Pricing() {
                   <h3 className="mb-1 text-sm font-semibold tracking-tight">
                     {tier.name}
                   </h3>
-                  <div className="mb-3 font-mono text-2xl font-semibold tracking-tight">
+                  <div className="mb-3 font-mono text-2xl font-medium tracking-tight">
                     {tier.originalPrice ? (
                       <>
                         <span className="text-lg text-muted-foreground line-through">{tier.originalPrice}</span>

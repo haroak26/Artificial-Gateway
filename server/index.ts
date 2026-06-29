@@ -2,10 +2,12 @@ import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import passport from "passport";
 import MemoryStore from "memorystore";
+import connectPgSimple from "connect-pg-simple";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { setupAuth } from "./auth";
+import { pool } from "./db";
 
 const app = express();
 const httpServer = createServer(app);
@@ -36,6 +38,10 @@ declare module "http" {
 
 const MemStore = MemoryStore(session);
 
+const sessionStore = process.env.NODE_ENV === "production"
+  ? new (connectPgSimple(session))({ pool, createTableIfMissing: true })
+  : new MemStore({ checkPeriod: 86400000 });
+
 app.use(express.json({
   verify: (req, _res, buf) => {
     req.rawBody = buf;
@@ -59,7 +65,7 @@ app.use(
       sameSite: corsOrigin ? "none" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
-    store: new MemStore({ checkPeriod: 86400000 }),
+    store: sessionStore,
   })
 );
 
@@ -94,7 +100,6 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
-  const { pool } = await import("./db");
   const { db } = await import("./db");
   const { semanticCache } = await import("@shared/schema");
 

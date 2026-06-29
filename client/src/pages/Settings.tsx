@@ -26,10 +26,11 @@ export default function Settings() {
       <PageHeader
         title="Settings"
         subtitle="Configure your workspace preferences"
+        width="full"
       />
 
       <Section size="tight">
-        <Container className="space-y-5">
+        <Container width="full" className="space-y-5">
           <Panel>
             <PanelHeader>
               <div>
@@ -54,7 +55,7 @@ export default function Settings() {
                   <button
                     type="button"
                     onClick={save}
-                    className="inline-flex h-9 items-center border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    className="inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                   >
                     {saved ? "Saved" : "Save"}
                   </button>
@@ -109,7 +110,7 @@ export default function Settings() {
                 </div>
                 <button
                   type="button"
-                  className="inline-flex h-9 items-center border border-destructive/30 bg-background px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive/5"
+                  className="inline-flex h-9 items-center rounded-md border border-destructive/30 bg-background px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive/5"
                 >
                   Delete
                 </button>

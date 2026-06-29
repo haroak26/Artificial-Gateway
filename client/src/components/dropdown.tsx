@@ -17,7 +17,7 @@ export const DropdownContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[10rem] border border-border bg-card p-1.5 text-foreground",
+          "z-50 min-w-[10rem] rounded-lg border border-border bg-card p-1.5 text-foreground",
           "outline-none",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           className,

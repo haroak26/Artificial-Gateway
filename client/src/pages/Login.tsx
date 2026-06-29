@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useLogin } from "@/hooks/use-user";
+import { Button } from "@/components/button";
 import { TextInput } from "@/components/text-input";
 
 export default function Login() {
@@ -18,7 +19,7 @@ export default function Login() {
       if ((result as any).requiresTwoFactor) {
         navigate(`/auth/loading-verification?challenge=${(result as any).challengeId}`);
       } else {
-        navigate("/dashboard");
+        navigate("/home");
       }
     } catch (err: any) {
       setError(err.message);
@@ -52,13 +53,9 @@ export default function Login() {
             />
           </div>
           {error && <p className="text-[13px] text-destructive">{error}</p>}
-          <button
-            type="submit"
-            disabled={login.isPending}
-            className="w-full h-11 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
+          <Button type="submit" size="small" tone="brand" className="w-full" disabled={login.isPending}>
             {login.isPending ? "Signing in..." : "Sign in"}
-          </button>
+          </Button>
         </form>
 
         <div className="mt-6 text-center space-y-2">

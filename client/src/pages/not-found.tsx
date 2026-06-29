@@ -17,9 +17,9 @@ export default function NotFound() {
         </p>
         <div className="mt-8">
           <Button variant="outline" asChild>
-            <Link href="/dashboard">
+            <Link href="/home">
               <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Dashboard
+              Back to Home
             </Link>
           </Button>
         </div>

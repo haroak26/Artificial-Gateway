@@ -13,7 +13,7 @@ export function Panel({
   return (
     <div
       className={cn(
-        "border bg-card",
+        "rounded-lg border bg-card",
         interactive && "transition-colors hover:border-muted-foreground/30",
         className,
       )}

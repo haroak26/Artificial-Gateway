@@ -5,6 +5,20 @@ import { callAnthropic, normalizeAnthropicResponse } from "./adapters/anthropic"
 import { storage } from "../storage";
 import { cacheGet, cacheSet } from "./cache/index";
 
+function extractResponseText(body: Record<string, unknown>): string {
+  const choices = body.choices as Array<{ message?: { content?: string } }> | undefined;
+  if (!choices || choices.length === 0) return "";
+  const content = choices[0]?.message?.content;
+  return typeof content === "string" ? content : "";
+}
+
+function setResponseText(body: Record<string, unknown>, text: string): void {
+  const choices = body.choices as Array<Record<string, unknown>> | undefined;
+  if (!choices || choices.length === 0) return;
+  const message = choices[0]?.message as Record<string, unknown> | undefined;
+  if (message) message.content = text;
+}
+
 type ApiFormat = "openai" | "anthropic";
 
 type ProviderConfig = {
@@ -266,6 +280,7 @@ async function handleStream(
 
   const decoder = new TextDecoder();
   let buffer = "";
+  let accumulatedContent = "";
 
   if (providerConfig.apiFormat === "anthropic") {
     let currentEvent = "";
@@ -302,6 +317,7 @@ async function handleStream(
               }
             } else if (currentEvent === "content_block_delta") {
               if (parsed.delta?.type === "text_delta") {
+                accumulatedContent += parsed.delta.text || "";
                 const chunk = { id: streamId, object: "chat.completion.chunk", created: streamCreated, model: streamModel, choices: [{ index: 0, delta: { content: parsed.delta.text } }] };
                 res.write(`data: ${JSON.stringify(chunk)}\n\n`);
               } else if (parsed.delta?.type === "input_json_delta" && pendingToolCall) {
@@ -344,6 +360,8 @@ async function handleStream(
           if (data === "[DONE]") { res.write("data: [DONE]\n\n"); continue; }
           try {
             const parsed = JSON.parse(data);
+            const deltaContent = parsed.choices?.[0]?.delta?.content;
+            if (typeof deltaContent === "string") accumulatedContent += deltaContent;
             if (parsed.usage) {
               promptTokens = parsed.usage.prompt_tokens || 0;
               completionTokens = parsed.usage.completion_tokens || 0;
@@ -357,6 +375,29 @@ async function handleStream(
 
   res.write("data: [DONE]\n\n");
   res.end();
+
+  // ── Post-stream response scan (flag/audit only — stream already sent) ──
+  if (accumulatedContent) {
+    setImmediate(async () => {
+      try {
+        const { scanResponse } = await import("../middleware/firewall");
+        const result = await scanResponse(accumulatedContent, workspaceId);
+        const logDetections = [...result.flag, ...result.audit, ...result.redact];
+        for (const d of logDetections) {
+          await storage.logFirewallDetection({
+            workspaceId,
+            apiKeyId: apiKeyId ?? undefined,
+            modelName,
+            detectionType: d.type,
+            action: "flag",
+            matched: d.matched,
+            severity: d.severity,
+            messagePreview: d.matched.slice(0, 200),
+          }).catch(() => {});
+        }
+      } catch {}
+    });
+  }
 
   const totalTokens = promptTokens + completionTokens;
   const costUsd = promptTokens * providerConfig.pricingPrompt + completionTokens * providerConfig.pricingCompletion;
@@ -437,6 +478,87 @@ async function handleNonStream(
   const totalTokens = promptTokens + completionTokens;
   const costUsd = promptTokens * providerConfig.pricingPrompt + completionTokens * providerConfig.pricingCompletion;
 
+  // ── Response scanning ──────────────────────────────────────────────────
+  const responseText = extractResponseText(responseBody);
+  let firewallResult: { shouldBlock: boolean; shouldRedact: boolean; block: any[]; redact: any[]; flag: any[]; audit: any[]; all: any[]; redactedMessages?: unknown[] } | null = null;
+
+  if (responseText) {
+    const { scanResponse } = await import("../middleware/firewall");
+    firewallResult = await scanResponse(responseText, workspaceId);
+  }
+
+  const firewallBlocked = firewallResult?.shouldBlock ?? false;
+  const firewallRedacted = firewallResult?.shouldRedact ?? false;
+
+  if (firewallBlocked) {
+    setImmediate(() => {
+      storage.logUsage({
+        workspaceId,
+        apiKeyId: apiKeyId ?? undefined,
+        providerId: providerConfig.providerId,
+        modelName,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        costUsd,
+        status: 400,
+        durationMs: Date.now() - startTime,
+        routingAttempts: attempts,
+        attemptCount: attempts.length,
+        featureId,
+      }).catch(() => {});
+    });
+
+    if (firewallResult) {
+      setImmediate(async () => {
+        for (const d of firewallResult.block) {
+          await storage.logFirewallDetection({
+            workspaceId,
+            apiKeyId: apiKeyId ?? undefined,
+            modelName,
+            detectionType: d.type,
+            action: "block",
+            matched: d.matched,
+            severity: d.severity,
+            messagePreview: d.matched.slice(0, 200),
+          }).catch(() => {});
+        }
+      });
+    }
+
+    res.status(400).json({
+      error: {
+        message: "Response blocked by firewall policy",
+        type: "firewall_blocked",
+        firewall: (firewallResult?.block ?? []).map((d: any) => ({ type: d.type, severity: d.severity, matched: d.matched })),
+      },
+    });
+    return;
+  }
+
+  if (firewallRedacted && firewallResult?.redactedMessages?.[0]) {
+    setResponseText(responseBody, String(firewallResult.redactedMessages[0]));
+  }
+
+  // ── Log flag/audit for response ──────────────────────────────────────────
+  const logDetections = [...(firewallResult?.flag ?? []), ...(firewallResult?.audit ?? [])];
+  if (logDetections.length > 0) {
+    setImmediate(async () => {
+      for (const d of logDetections) {
+        await storage.logFirewallDetection({
+          workspaceId,
+          apiKeyId: apiKeyId ?? undefined,
+          modelName,
+          detectionType: d.type,
+          action: d.action,
+          matched: d.matched,
+          severity: d.severity,
+          messagePreview: d.matched.slice(0, 200),
+        }).catch(() => {});
+      }
+    });
+  }
+
   setImmediate(() => {
     storage.logUsage({
       workspaceId,
@@ -467,6 +589,14 @@ async function handleNonStream(
         completionTokens,
       }).catch(() => {});
     });
+  }
+
+  // ── X-Firewall headers ──────────────────────────────────────────────────
+  if (firewallResult && (firewallResult.all.length > 0 || firewallRedacted)) {
+    res.setHeader("X-Firewall-Status", firewallRedacted ? "redact" : "flag");
+    const types = Array.from(new Set(firewallResult.all.map((d: any) => d.type))).join(",");
+    if (types) res.setHeader("X-Firewall-Detections", String(firewallResult.all.length));
+    if (types) res.setHeader("X-Firewall-Types", types);
   }
 
   res.json(responseBody);

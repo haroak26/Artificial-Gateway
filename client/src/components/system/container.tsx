@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export type ContainerWidth = "default" | "narrow" | "wide" | "prose";
+export type ContainerWidth = "default" | "narrow" | "wide" | "prose" | "full";
 
 const widthClasses: Record<ContainerWidth, string> = {
   default: "max-w-5xl",
   narrow: "max-w-3xl",
   wide: "max-w-7xl",
   prose: "max-w-prose",
+  full: "max-w-none",
 };
 
 export function Container({

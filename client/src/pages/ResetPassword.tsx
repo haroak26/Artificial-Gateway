@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { Button } from "@/components/button";
 import { TextInput } from "@/components/text-input";
 import { apiUrl } from "@/lib/utils";
 
@@ -50,7 +51,7 @@ export default function ResetPassword() {
               minLength={8}
             />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
-            <button type="submit" className="w-full h-11 rounded-lg bg-brand text-brand-foreground text-[14px] font-medium">Reset password</button>
+            <Button type="submit" size="small" tone="brand" className="w-full">Reset password</Button>
           </form>
         )}
       </div>
