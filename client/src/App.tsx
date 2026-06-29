@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import { WorkspaceLayout } from "@/components/WorkspaceLayout";
+import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
 
 import Landing from "@/pages/Landing";
 import Auth from "@/pages/Auth";
@@ -202,6 +203,7 @@ function App() {
         <WorkspaceProvider>
           <Router />
         </WorkspaceProvider>
+        <VercelAnalytics />
       </TooltipProvider>
     </QueryClientProvider>
   );
