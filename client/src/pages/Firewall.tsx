@@ -32,7 +32,7 @@ import {
   PanelBody,
   Tag,
 } from "@/components/system";
-import { Switch } from "@/components/ui/switch";
+import { TinySwitch } from "@/components/ui/tiny-switch";
 import {
   Select,
   SelectContent,
@@ -362,7 +362,7 @@ export default function Firewall() {
                 {enabled ? "Protected" : "Disabled"}
               </span>
             </div>
-            <Switch checked={enabled} onCheckedChange={toggleEnabled} />
+            <TinySwitch checked={enabled} onCheckedChange={toggleEnabled} />
           </div>
         }
       />
@@ -420,7 +420,7 @@ export default function Firewall() {
                               {meta.desc}
                             </p>
                           </div>
-                          <Switch
+                          <TinySwitch
                             checked={d.enabled ?? false}
                             onCheckedChange={(v) => toggleDetection(type, v)}
                           />
@@ -816,7 +816,7 @@ export default function Firewall() {
                           attacks, and prompt exfiltration.
                         </p>
                       </div>
-                      <Switch
+                      <TinySwitch
                         checked={cfg.mlClassifierEnabled ?? false}
                         onCheckedChange={(v) =>
                           toggleAdvanced("mlClassifierEnabled", v)
@@ -862,7 +862,7 @@ export default function Firewall() {
                           latency). Best for high-security environments.
                         </p>
                       </div>
-                      <Switch
+                      <TinySwitch
                         checked={cfg.llmSecondaryEnabled ?? false}
                         onCheckedChange={(v) =>
                           toggleAdvanced("llmSecondaryEnabled", v)
@@ -917,7 +917,7 @@ export default function Firewall() {
                         delivery to the client
                       </p>
                     </div>
-                    <Switch
+                    <TinySwitch
                       checked={cfg.responseScanningEnabled ?? false}
                       onCheckedChange={(v) =>
                         toggleAdvanced("responseScanningEnabled", v)

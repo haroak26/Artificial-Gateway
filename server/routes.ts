@@ -6,6 +6,8 @@ import { storage } from "./storage";
 import { z } from "zod";
 import { hashPassword } from "./auth";
 import { randomBytes, createHash } from "crypto";
+import { fileURLToPath } from "url";
+import { join } from "path";
 import { fetchBrandLogoUrl } from "./gateway/brandfetch";
 import {
   registerSchema,
@@ -1199,7 +1201,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // ── SDK download endpoints ──────────────────────────────────────────────────
-  const SDK_DIST = new URL("../sdk/dist", import.meta.url).pathname;
+  const SDK_DIST = import.meta.url
+    ? fileURLToPath(new URL("../sdk/dist", import.meta.url))
+    : join(__dirname, "../sdk/dist");
 
   app.get("/api/sdk/download", async (_req, res) => {
     try {

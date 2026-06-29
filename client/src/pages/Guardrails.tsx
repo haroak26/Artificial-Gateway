@@ -27,7 +27,7 @@ import {
   PanelDescription,
   PanelBody,
 } from "@/components/system";
-import { Switch } from "@/components/ui/switch";
+import { TinySwitch } from "@/components/ui/tiny-switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -246,7 +246,7 @@ export default function Guardrails() {
             <span className={`text-xs font-medium ${enabled ? "text-green-500" : "text-muted-foreground"}`}>
               {enabled ? "Protected" : "Disabled"}
             </span>
-            <Switch checked={enabled} onCheckedChange={toggleEnabled} />
+            <TinySwitch checked={enabled} onCheckedChange={toggleEnabled} />
           </div>
         }
       />
@@ -357,7 +357,7 @@ export default function Guardrails() {
                             <span className="text-sm font-medium">{meta.label}</span>
                             <p className="text-xs text-muted-foreground mt-0.5">{meta.desc}</p>
                           </div>
-                          <Switch
+                          <TinySwitch
                             checked={d.enabled ?? false}
                             onCheckedChange={(v) => toggleDetection(type, v)}
                           />
@@ -437,7 +437,7 @@ export default function Guardrails() {
                         Lightweight ONNX model for injection pattern classification
                       </p>
                     </div>
-                    <Switch
+                    <TinySwitch
                       checked={cfg.mlClassifierEnabled ?? false}
                       onCheckedChange={(v) => update({ mlClassifierEnabled: v })}
                     />
@@ -563,7 +563,7 @@ export default function Guardrails() {
                         Use a fast LLM for secondary classification on suspicious prompts
                       </p>
                     </div>
-                    <Switch
+                    <TinySwitch
                       checked={cfg.llmSecondaryEnabled ?? false}
                       onCheckedChange={(v) => update({ llmSecondaryEnabled: v })}
                     />
@@ -575,7 +575,7 @@ export default function Guardrails() {
                         Scan LLM responses for PII or policy violations before delivery
                       </p>
                     </div>
-                    <Switch
+                    <TinySwitch
                       checked={cfg.responseScanningEnabled ?? false}
                       onCheckedChange={(v) => update({ responseScanningEnabled: v })}
                     />
