@@ -19,13 +19,20 @@ import {
   modelSchema,
   apiKeyCreateSchema,
   apiKeyUpdateSchema,
+  apiKeyUpdateSchemaExtended,
   featureCreateSchema,
   featureUpdateSchema,
   firewallConfigUpdateSchema,
   firewallOverrideSchema,
+  inviteSchema,
+  updateMemberRoleSchema,
+  accessTokenCreateSchema,
+  keyTemplateCreateSchema,
+  keyTemplateUpdateSchema,
   PLAN_LIMITS,
   type User,
   type PlanTier,
+  type WorkspaceMember,
 } from "@shared/schema";
 
 function safeUserPayload(u: User) {
@@ -94,6 +101,37 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+type Role = "owner" | "admin" | "member";
+
+const ROLE_HIERARCHY: Record<Role, number> = { owner: 3, admin: 2, member: 1 };
+
+async function requireWorkspaceAccess(
+  req: Request,
+  res: Response,
+  workspaceId: string,
+  minRole: Role
+): Promise<{ workspace: any; member: WorkspaceMember | null } | null> {
+  const user = req.user as User;
+  if (!workspaceId) {
+    res.status(400).json({ message: "Invalid workspace id" });
+    return null;
+  }
+  const workspace = await storage.getWorkspaceById(workspaceId);
+  if (!workspace) {
+    res.status(404).json({ message: "Workspace not found" });
+    return null;
+  }
+  if (workspace.ownerId === user.id) {
+    return { workspace, member: { id: "", workspaceId, userId: user.id, role: "owner", joinedAt: new Date() } as WorkspaceMember };
+  }
+  const member = await storage.getWorkspaceMember(workspaceId, user.id);
+  if (!member || ROLE_HIERARCHY[member.role as Role] < ROLE_HIERARCHY[minRole]) {
+    res.status(403).json({ message: "Insufficient permissions" });
+    return null;
+  }
+  return { workspace, member };
+}
+
 function getPublicUrl(req: Request) {
   const envPublicUrl = process.env.PUBLIC_URL;
   if (envPublicUrl) return envPublicUrl.replace(/\/+$/, "");
@@ -119,9 +157,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     message: { message: "Too many requests, please try again later." },
   });
 
-  // ── Root health ─────────────────────────────────────────────────────────
-  app.get("/", (_req, res) => {
+  // ── Health check ────────────────────────────────────────────────────────
+  app.get("/api/health", (_req, res) => {
     res.json({ name: "Artificial Gateway API", status: "ok" });
+  });
+
+  // ── JWKS ─────────────────────────────────────────────────────────────────
+  app.get("/.well-known/jwks.json", async (_req, res) => {
+    const { getJwks } = await import("./auth/jwt");
+    res.json(getJwks());
   });
 
   // ── Auth routes ──────────────────────────────────────────────────────────
@@ -345,14 +389,242 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // ── Team / Members ───────────────────────────────────────────────────────
+  app.get("/api/workspaces/:workspaceId/members", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
+    const members = await storage.listWorkspaceMembers(workspaceId);
+    return res.json(members.map((m) => ({
+      id: m.id,
+      userId: m.userId,
+      username: m.user.username,
+      email: m.user.email,
+      displayName: m.user.displayName,
+      avatarUrl: m.user.avatarUrl,
+      role: m.role,
+      joinedAt: m.joinedAt,
+    })));
+  });
+
+  app.delete("/api/workspaces/:workspaceId/members/:memberId", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const memberId = req.params.memberId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const members = await storage.listWorkspaceMembers(workspaceId);
+    const targetMember = members.find((m) => m.id === memberId);
+    if (!targetMember) return res.status(404).json({ message: "Member not found" });
+    if (targetMember.role === "owner") return res.status(403).json({ message: "Cannot remove the workspace owner" });
+    await storage.removeWorkspaceMember(workspaceId, memberId);
+    return res.json({ message: "Member removed" });
+  });
+
+  app.patch("/api/workspaces/:workspaceId/members/:memberId", requireAuth, async (req, res) => {
+    try {
+      const workspaceId = req.params.workspaceId as string;
+      const memberId = req.params.memberId as string;
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "owner");
+      if (!access) return;
+      const { role } = updateMemberRoleSchema.parse(req.body);
+      const updated = await storage.updateMemberRole(workspaceId, memberId, role);
+      return res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      return res.status(500).json({ message: "Failed to update member role" });
+    }
+  });
+
+  // ── Invitations ───────────────────────────────────────────────────────────
+  app.post("/api/workspaces/:workspaceId/invitations", requireAuth, async (req, res) => {
+    try {
+      const workspaceId = req.params.workspaceId as string;
+      const user = req.user as User;
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
+      const input = inviteSchema.parse(req.body);
+      const fullUser = await storage.getUserById(user.id);
+      if (!fullUser) return res.status(404).json({ message: "User not found" });
+      const workspace = access.workspace;
+
+      const token = randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      const invitation = await storage.createInvitation({
+        workspaceId,
+        email: input.email,
+        token,
+        role: input.role,
+        invitedById: user.id,
+        expiresAt,
+      });
+
+      const publicUrl = getPublicUrl(req);
+      const acceptLink = `${publicUrl}/invitations/accept?token=${token}`;
+
+      const { sendInvitationEmail } = await import("./email");
+      await sendInvitationEmail({
+        email: input.email,
+        inviterName: fullUser.displayName || fullUser.username,
+        workspaceName: workspace.name,
+        role: input.role,
+        acceptLink,
+      });
+
+      return res.status(201).json({ ...invitation, acceptLink });
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      console.error("[invitations] create error:", err);
+      return res.status(500).json({ message: "Failed to create invitation" });
+    }
+  });
+
+  app.get("/api/workspaces/:workspaceId/invitations", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const invites = await storage.listWorkspaceInvitations(workspaceId);
+    return res.json(invites);
+  });
+
+  app.delete("/api/workspaces/:workspaceId/invitations/:invitationId", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const invitationId = req.params.invitationId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    await storage.cancelInvitation(invitationId);
+    return res.json({ message: "Invitation cancelled" });
+  });
+
+  app.post("/api/invitations/:token/accept", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const token = req.params.token as string;
+      const invitation = await storage.getInvitationByToken(token);
+      if (!invitation) return res.status(404).json({ message: "Invitation not found" });
+      if (invitation.status !== "pending") return res.status(400).json({ message: `Invitation is ${invitation.status}` });
+      if (invitation.expiresAt < new Date()) return res.status(400).json({ message: "Invitation has expired" });
+
+      const existingMember = await storage.getWorkspaceMember(invitation.workspaceId, user.id);
+      if (existingMember) return res.status(400).json({ message: "You are already a member of this workspace" });
+
+      const member = await storage.acceptInvitation(token, user.id);
+      return res.json({ member, workspaceId: invitation.workspaceId });
+    } catch (err) {
+      if (err instanceof Error) return res.status(400).json({ message: err.message });
+      return res.status(500).json({ message: "Failed to accept invitation" });
+    }
+  });
+
+  app.post("/api/invitations/:token/decline", requireAuth, async (req, res) => {
+    try {
+      const token = req.params.token as string;
+      const invitation = await storage.getInvitationByToken(token);
+      if (!invitation) return res.status(404).json({ message: "Invitation not found" });
+      if (invitation.status !== "pending") return res.status(400).json({ message: `Invitation is ${invitation.status}` });
+      await storage.cancelInvitation(invitation.id);
+      return res.json({ message: "Invitation declined" });
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to decline invitation" });
+    }
+  });
+
+  // ── Key Templates ──────────────────────────────────────────────────────────
+  app.get("/api/workspaces/:workspaceId/templates", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const templates = await storage.listKeyTemplates(workspaceId);
+    return res.json(templates);
+  });
+
+  app.post("/api/workspaces/:workspaceId/templates", requireAuth, async (req, res) => {
+    try {
+      const workspaceId = req.params.workspaceId as string;
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
+      const input = keyTemplateCreateSchema.parse(req.body);
+      const template = await storage.createKeyTemplate(workspaceId, input);
+      return res.status(201).json(template);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      return res.status(500).json({ message: "Failed to create template" });
+    }
+  });
+
+  app.put("/api/workspaces/:workspaceId/templates/:templateId", requireAuth, async (req, res) => {
+    try {
+      const workspaceId = req.params.workspaceId as string;
+      const templateId = req.params.templateId as string;
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
+      const input = keyTemplateUpdateSchema.parse(req.body);
+      const template = await storage.updateKeyTemplate(templateId, input);
+      return res.json(template);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0]?.message ?? "Invalid input" });
+      return res.status(500).json({ message: "Failed to update template" });
+    }
+  });
+
+  app.delete("/api/workspaces/:workspaceId/templates/:templateId", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const templateId = req.params.templateId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    await storage.deleteKeyTemplate(templateId);
+    return res.json({ message: "Template deleted" });
+  });
+
+  // ── Manual Key Rotation Trigger ──────────────────────────────────────────
+  app.post("/api/workspaces/:workspaceId/rotate-keys", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const { checkAndRotateKeys } = await import("./jobs/key-rotation");
+    const rotated = await checkAndRotateKeys();
+    return res.json({ rotated, message: `${rotated} keys rotated` });
+  });
+
+  // ── Anomaly Alerts ────────────────────────────────────────────────────────
+  app.get("/api/workspaces/:workspaceId/anomalies", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit || "50")), 1), 200);
+    const offset = Math.max(parseInt(String(req.query.offset || "0")), 0);
+    const alerts = await storage.listAnomalyAlerts(workspaceId, limit, offset);
+    return res.json(alerts);
+  });
+
+  app.patch("/api/workspaces/:workspaceId/anomalies/:alertId/acknowledge", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const alertId = req.params.alertId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const alert = await storage.resolveAnomalyAlert(alertId);
+    return res.json(alert);
+  });
+
+  app.post("/api/workspaces/:workspaceId/anomalies/run-now", requireAuth, async (req, res) => {
+    const workspaceId = req.params.workspaceId as string;
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const { checkAnomalies } = await import("./jobs/anomaly-detection");
+    const count = await checkAnomalies();
+    return res.json({ checked: count });
+  });
+
   // ── API Keys ─────────────────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/api-keys", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
-    const keys = await storage.listApiKeys(workspaceId);
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
+    const user = req.user as User;
+    const isAdmin = access.member?.role === "owner" || access.member?.role === "admin";
+    const keys = isAdmin
+      ? await storage.listApiKeys(workspaceId)
+      : await storage.listApiKeys(workspaceId, user.id);
     return res.json(keys.map((k) => ({
       id: k.id,
       keyPrefix: k.keyPrefix,
@@ -361,6 +633,25 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       monthlySpendLimit: k.monthlySpendLimit,
       allowedIps: k.allowedIps,
       firewallOverride: k.firewallOverride,
+      groupId: k.groupId,
+      userId: k.userId,
+      environment: k.environment,
+      groupHardCap: k.groupHardCap,
+      groupSoftCap: k.groupSoftCap,
+      expiresAt: k.expiresAt,
+      timeWindowStart: k.timeWindowStart,
+      timeWindowEnd: k.timeWindowEnd,
+      timeWindowDays: k.timeWindowDays,
+      webhookUrl: k.webhookUrl,
+      webhookSecret: k.webhookSecret,
+      rotationPeriodDays: k.rotationPeriodDays,
+      rotatedAt: k.rotatedAt,
+      replacesKeyId: k.replacesKeyId,
+      replacedByKeyId: k.replacedByKeyId,
+      jwtIssuedAt: k.jwtIssuedAt,
+      jwtVersion: k.jwtVersion,
+      budgetMode: k.budgetMode,
+      slaPolicyId: k.slaPolicyId,
       lastUsedAt: k.lastUsedAt,
       createdAt: k.createdAt,
     })));
@@ -368,46 +659,172 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post("/api/workspaces/:workspaceId/api-keys", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
-      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
-      const { name } = apiKeyCreateSchema.parse(req.body);
-      const { apiKey, rawKey } = await storage.createApiKey(workspaceId, name);
-      return res.status(201).json({ id: apiKey.id, keyPrefix: apiKey.keyPrefix, name: apiKey.name, rawKey, createdAt: apiKey.createdAt });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
+
+      const input = accessTokenCreateSchema.parse(req.body);
+      const membersInput = input.members;
+
+      if (membersInput && membersInput.length > 0) {
+        // ── Access Token mode: create one key per member ──
+        const workspaceMemberList = await storage.listWorkspaceMembers(workspaceId);
+        const memberUsers = workspaceMemberList.filter((wm) =>
+          membersInput.some((m) => m.userId === wm.userId)
+        );
+        if (memberUsers.length === 0) {
+          return res.status(400).json({ message: "No valid members selected" });
+        }
+
+        const totalMemberCaps = memberUsers.reduce((sum, wm) => {
+          const memberInput = membersInput.find((m) => m.userId === wm.userId);
+          return sum + (memberInput?.hardCap ?? input.hardCap ?? 0) / (memberUsers.length || 1);
+        }, 0);
+        if (input.hardCap && totalMemberCaps > input.hardCap) {
+          return res.status(400).json({ message: "Sum of member hard caps exceeds the access token hard cap" });
+        }
+
+        const groupId = randomBytes(16).toString("hex");
+        const now = new Date();
+        const createdKeys: Array<{ userId: string; memberName: string; keyPrefix: string; rawKey: string }> = [];
+
+        for (const wm of memberUsers) {
+          const memberInput = membersInput.find((m) => m.userId === wm.userId);
+          const memberHardCap = memberInput?.hardCap ?? input.hardCap ?? null;
+          const memberSoftCap = memberInput?.softCap ?? input.softCap ?? null;
+
+          const { apiKey } = await storage.createApiKey(workspaceId, input.name, {
+            groupId,
+            userId: wm.userId,
+            environment: input.environment,
+            groupHardCap: input.hardCap ?? null,
+            groupSoftCap: input.softCap ?? null,
+            monthlySpendLimit: memberHardCap,
+            rateLimitRpm: null,
+            expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+            timeWindowStart: input.timeWindowStart ?? null,
+            timeWindowEnd: input.timeWindowEnd ?? null,
+            timeWindowDays: input.timeWindowDays ?? null,
+            webhookUrl: input.webhookUrl ?? null,
+            webhookSecret: input.webhookSecret ?? null,
+            rotationPeriodDays: input.rotationPeriodDays ?? null,
+            budgetMode: input.budgetMode ?? "allocated",
+            jwtIssuedAt: now,
+            jwtVersion: 1,
+          });
+
+          const { signApiKeyJwt } = await import("./auth/jwt");
+          const jwtRawKey = signApiKeyJwt({
+            sub: apiKey.id,
+            ws: workspaceId,
+            uid: apiKey.userId ?? undefined,
+            gid: groupId,
+            prm: {
+              msl: apiKey.monthlySpendLimit ?? undefined,
+              ghc: apiKey.groupHardCap ?? undefined,
+            },
+            env: input.environment,
+          });
+
+          createdKeys.push({
+            userId: wm.userId,
+            memberName: wm.user.displayName || wm.user.username,
+            keyPrefix: apiKey.keyPrefix,
+            rawKey: jwtRawKey,
+          });
+        }
+
+        return res.status(201).json({
+          groupId,
+          name: input.name,
+          environment: input.environment,
+          hardCap: input.hardCap ?? null,
+          softCap: input.softCap ?? null,
+          keys: createdKeys,
+        });
+      } else {
+        // ── Quick create mode: single key, no member ──
+        const now = new Date();
+        const { apiKey } = await storage.createApiKey(workspaceId, input.name, {
+          environment: input.environment,
+          monthlySpendLimit: input.hardCap ?? null,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+          timeWindowStart: input.timeWindowStart ?? null,
+          timeWindowEnd: input.timeWindowEnd ?? null,
+          timeWindowDays: input.timeWindowDays ?? null,
+          webhookUrl: input.webhookUrl ?? null,
+          webhookSecret: input.webhookSecret ?? null,
+          rotationPeriodDays: input.rotationPeriodDays ?? null,
+          budgetMode: input.budgetMode ?? "allocated",
+          jwtIssuedAt: now,
+          jwtVersion: 1,
+        });
+        const { signApiKeyJwt } = await import("./auth/jwt");
+        const jwtRawKey = signApiKeyJwt({
+          sub: apiKey.id,
+          ws: workspaceId,
+          uid: apiKey.userId ?? undefined,
+          gid: apiKey.groupId ?? undefined,
+          prm: {
+            msl: apiKey.monthlySpendLimit ?? undefined,
+            ghc: apiKey.groupHardCap ?? undefined,
+          },
+          env: apiKey.environment ?? undefined,
+        });
+        return res.status(201).json({
+          id: apiKey.id,
+          keyPrefix: apiKey.keyPrefix,
+          name: apiKey.name,
+          environment: apiKey.environment,
+          rawKey: jwtRawKey,
+          expiresAt: apiKey.expiresAt,
+          timeWindowStart: apiKey.timeWindowStart,
+          timeWindowEnd: apiKey.timeWindowEnd,
+          timeWindowDays: apiKey.timeWindowDays,
+          rotationPeriodDays: apiKey.rotationPeriodDays,
+          createdAt: apiKey.createdAt,
+        });
+      }
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      console.error("[api-keys] create error:", err);
       return res.status(500).json({ message: "Failed to create API key" });
     }
   });
 
   app.delete("/api/workspaces/:workspaceId/api-keys/:keyId", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
     const keyId = req.params.keyId as string;
     if (!workspaceId || !keyId) return res.status(400).json({ message: "Invalid id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
+    const keyToDelete = await storage.getApiKeyById(keyId);
+    if (keyToDelete?.id) revokeJwt(keyToDelete.id);
     await storage.deleteApiKey(workspaceId, keyId);
     return res.json({ message: "API key deleted" });
   });
 
   app.patch("/api/workspaces/:workspaceId/api-keys/:keyId", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
       const keyId = req.params.keyId as string;
       if (!workspaceId || !keyId) return res.status(400).json({ message: "Invalid id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
-      const input = apiKeyUpdateSchema.parse(req.body);
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
+      const input = apiKeyUpdateSchemaExtended.parse(req.body);
       const updates: Record<string, unknown> = {};
       if (input.name !== undefined) updates.name = input.name;
       if (input.rateLimitRpm !== undefined) updates.rateLimitRpm = input.rateLimitRpm;
       if (input.monthlySpendLimit !== undefined) updates.monthlySpendLimit = input.monthlySpendLimit;
       if (input.allowedIps !== undefined) updates.allowedIps = input.allowedIps;
       if (input.firewallOverride !== undefined) updates.firewallOverride = input.firewallOverride;
+      if (input.expiresAt !== undefined) updates.expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
+      if (input.timeWindowStart !== undefined) updates.timeWindowStart = input.timeWindowStart;
+      if (input.timeWindowEnd !== undefined) updates.timeWindowEnd = input.timeWindowEnd;
+      if (input.timeWindowDays !== undefined) updates.timeWindowDays = input.timeWindowDays;
+      if (input.webhookUrl !== undefined) updates.webhookUrl = input.webhookUrl;
+      if (input.webhookSecret !== undefined) updates.webhookSecret = input.webhookSecret;
+      if (input.rotationPeriodDays !== undefined) updates.rotationPeriodDays = input.rotationPeriodDays;
       const updated = await storage.updateApiKey(keyId, updates);
       return res.json({
         id: updated.id,
@@ -417,6 +834,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         monthlySpendLimit: updated.monthlySpendLimit,
         allowedIps: updated.allowedIps,
         firewallOverride: updated.firewallOverride,
+        groupId: updated.groupId,
+        userId: updated.userId,
+        environment: updated.environment,
+        groupHardCap: updated.groupHardCap,
+        groupSoftCap: updated.groupSoftCap,
+        expiresAt: updated.expiresAt,
+        timeWindowStart: updated.timeWindowStart,
+        timeWindowEnd: updated.timeWindowEnd,
+        timeWindowDays: updated.timeWindowDays,
+        webhookUrl: updated.webhookUrl,
+        webhookSecret: updated.webhookSecret,
+        rotationPeriodDays: updated.rotationPeriodDays,
         lastUsedAt: updated.lastUsedAt,
         createdAt: updated.createdAt,
       });
@@ -428,22 +857,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // ── Features ──────────────────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/features", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
     const features = await storage.listFeatures(workspaceId);
     return res.json(features);
   });
 
   app.post("/api/workspaces/:workspaceId/features", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
-      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
       const input = featureCreateSchema.parse(req.body);
       const existing = await storage.getFeatureByFeatureId(workspaceId, input.featureId);
       if (existing) return res.status(400).json({ message: "Feature ID already exists in this workspace" });
@@ -457,12 +882,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.patch("/api/workspaces/:workspaceId/features/:featureDbId", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
       const featureDbId = req.params.featureDbId as string;
       if (!workspaceId || !featureDbId) return res.status(400).json({ message: "Invalid id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
       const input = featureUpdateSchema.parse(req.body);
       const updated = await storage.updateFeature(featureDbId, input);
       return res.json(updated);
@@ -473,12 +897,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   app.delete("/api/workspaces/:workspaceId/features/:featureDbId", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
     const featureDbId = req.params.featureDbId as string;
     if (!workspaceId || !featureDbId) return res.status(400).json({ message: "Invalid id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
     await storage.deleteFeature(featureDbId);
     return res.json({ message: "Feature deleted" });
   });
@@ -486,11 +909,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // ── Firewall ──────────────────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/firewall", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
-      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
       const config = await storage.getFirewallConfig(workspaceId);
       return res.json(config ?? { enabled: false });
     } catch (err) {
@@ -501,11 +922,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.put("/api/workspaces/:workspaceId/firewall", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
-      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
       const input = firewallConfigUpdateSchema.parse(req.body);
       const config = await storage.upsertFirewallConfig(workspaceId, input as Record<string, unknown>);
       return res.json(config);
@@ -518,11 +937,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.get("/api/workspaces/:workspaceId/firewall/logs", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
-      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+      if (!access) return;
       const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? "50"), 10) || 50, 1), 200);
       const offset = Math.max(parseInt(String(req.query.offset ?? "0"), 10) || 0, 0);
       const result = await storage.listFirewallDetections(workspaceId, limit, offset);
@@ -535,11 +952,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post("/api/workspaces/:workspaceId/firewall/test", requireAuth, async (req, res) => {
     try {
-      const user = req.user as User;
       const workspaceId = req.params.workspaceId as string;
-      if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-      const workspace = await storage.getWorkspaceById(workspaceId);
-      if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+      const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+      if (!access) return;
       const { messages } = req.body as { messages?: unknown[] };
       if (!Array.isArray(messages)) return res.status(400).json({ message: "messages array required" });
       const { scanPrompt } = await import("./middleware/firewall");
@@ -721,22 +1136,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // ── Usage / Dashboard ──────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/usage", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
     const days = Math.min(Math.max(Number(req.query.days || 30), 1), 365);
     const stats = await storage.getUsageStats(workspaceId, days);
-    return res.json({ workspace, days, ...stats });
+    return res.json({ workspace: access.workspace, days, ...stats });
   });
 
   app.get("/api/workspaces/:workspaceId/usage/logs", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
     const limit = Math.min(Math.max(Number(req.query.limit || 10), 1), 100);
     const logs = await storage.getRecentUsageLogs(workspaceId, limit);
     return res.json(logs);
@@ -744,22 +1155,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // ── Cache ─────────────────────────────────────────────────────────────────
   app.get("/api/workspaces/:workspaceId/cache", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
     const { cacheStats } = await import("./gateway/cache/index");
     const stats = await cacheStats(workspaceId);
     return res.json(stats);
   });
 
   app.delete("/api/workspaces/:workspaceId/cache", requireAuth, async (req, res) => {
-    const user = req.user as User;
     const workspaceId = req.params.workspaceId as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace id" });
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace || workspace.ownerId !== user.id) return res.status(404).json({ message: "Workspace not found" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "admin");
+    if (!access) return;
     const model = req.query.model as string | undefined;
     const { cacheDelete } = await import("./gateway/cache/index");
     await cacheDelete(workspaceId, model);
@@ -770,10 +1177,50 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   type V1Auth = { workspaceId: string; apiKeyId: string | null; keyHash: string | null };
 
+  const revokedJwts = new Set<string>();
+  const jwkRevocationTimers = new Map<string, NodeJS.Timeout>();
+
+  function revokeJwt(keyId: string) {
+    revokedJwts.add(keyId);
+    const timer = setTimeout(() => revokedJwts.delete(keyId), 7 * 24 * 60 * 60 * 1000);
+    timer.unref();
+    const existing = jwkRevocationTimers.get(keyId);
+    if (existing) clearTimeout(existing);
+    jwkRevocationTimers.set(keyId, timer);
+  }
+
   async function authV1Request(req: Request, res: Response): Promise<V1Auth | null> {
     const authHeader = req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {
       const rawKey = authHeader.slice(7).trim();
+
+      // Try JWT auth first (for sk-ag- keys)
+      if (rawKey.startsWith("sk-ag-")) {
+        const { verifyApiKeyJwt } = await import("./auth/jwt");
+        const result = verifyApiKeyJwt(rawKey);
+        if (result) {
+          const { payload, jti } = result;
+          if (revokedJwts.has(payload.sub)) {
+            res.status(401).json({ error: { message: "API key has been revoked", type: "auth_error" } });
+            return null;
+          }
+          const keyRecord = await storage.getApiKeyById(payload.sub);
+          if (!keyRecord) {
+            res.status(401).json({ error: { message: "API key not found", type: "auth_error" } });
+            return null;
+          }
+          const workspace = await storage.getWorkspaceById(keyRecord.workspaceId);
+          if (!workspace) {
+            res.status(401).json({ error: { message: "Workspace not found", type: "auth_error" } });
+            return null;
+          }
+          (req as any).keyHash = keyRecord.keyHash;
+          (req as any).jwtPayload = payload;
+          return { workspaceId: workspace.id, apiKeyId: keyRecord.id, keyHash: keyRecord.keyHash };
+        }
+      }
+
+      // Fall back to DB keyHash lookup
       const workspace = await storage.getWorkspaceByApiKey(rawKey);
       if (!workspace) {
         res.status(401).json({ error: { message: "Invalid API key", type: "auth_error" } });
@@ -823,6 +1270,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     return { allowed: true };
   }
 
+  async function fireWebhook(url: string, secret: string | null, event: any) {
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (secret) headers["X-Webhook-Secret"] = secret;
+      const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(event) });
+      await storage.updateWebhookEvent(event.id, {
+        status: res.ok ? "delivered" : "failed",
+        responseStatus: res.status,
+        deliveredAt: new Date(),
+      });
+    } catch (err) {
+      await storage.updateWebhookEvent(event.id, { status: "failed" });
+    }
+  }
+
   async function v1Proxy(req: Request, res: Response, handler: (auth: V1Auth) => Promise<void>) {
     const auth = await authV1Request(req, res);
     if (!auth) return;
@@ -834,6 +1296,76 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
     await checkKeyRateLimit(req, res, async () => {
       await checkSpendQuota(req, res, async () => {
+        if (auth.apiKeyId) {
+          const keyRecord = auth.keyHash ? await storage.getFullApiKeyByHash(auth.keyHash) : null;
+          if (!keyRecord) {
+            res.status(401).json({ error: { message: "Invalid API key", type: "auth_error" } });
+            return;
+          }
+
+          // Check expiry
+          if (keyRecord.expiresAt && new Date(keyRecord.expiresAt) < new Date()) {
+            res.status(403).json({ error: { message: "API key has expired", type: "auth_error" } });
+            return;
+          }
+
+          // Check time windows
+          if (keyRecord.timeWindowStart && keyRecord.timeWindowEnd) {
+            const now = new Date();
+            const currentMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+            const [startH, startM] = keyRecord.timeWindowStart.split(":").map(Number);
+            const [endH, endM] = keyRecord.timeWindowEnd.split(":").map(Number);
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+            if (currentMinutes < startMinutes || currentMinutes > endMinutes) {
+              res.status(403).json({ error: { message: "API key is not active during this time", type: "auth_error" } });
+              return;
+            }
+          }
+          if (keyRecord.timeWindowDays) {
+            const today = new Date().getUTCDay();
+            const dayBit = 1 << ((today + 6) % 7);
+            if (!(keyRecord.timeWindowDays & dayBit)) {
+              res.status(403).json({ error: { message: "API key is not active on this day", type: "auth_error" } });
+              return;
+            }
+          }
+
+          // Budget mode: "pool" ignores individual caps, only enforces group cap
+          if (keyRecord.budgetMode === "pool" && keyRecord.groupId) {
+            const groupSpend = await storage.getGroupUsage(keyRecord.groupId, auth.workspaceId);
+            if (keyRecord.groupHardCap && groupSpend >= keyRecord.groupHardCap) {
+              res.status(429).json({ error: { message: "Shared budget pool limit reached", type: "quota_error" } });
+              return;
+            }
+          } else if (keyRecord.groupHardCap && keyRecord.groupId) {
+            const groupSpend = await storage.getGroupUsage(keyRecord.groupId, auth.workspaceId);
+            if (groupSpend >= keyRecord.groupHardCap) {
+              res.status(429).json({ error: { message: "Access token monthly spend limit reached", type: "quota_error" } });
+              return;
+            }
+          }
+
+          // Fire webhook alerts on budget thresholds
+          if (keyRecord.webhookUrl && keyRecord.monthlySpendLimit) {
+            const currentSpend = await storage.getMonthlySpend(auth.workspaceId);
+            const pct = (currentSpend / keyRecord.monthlySpendLimit) * 100;
+            const thresholds = [50, 75, 90, 100];
+            for (const threshold of thresholds) {
+              if (pct >= threshold && pct < threshold + 5) {
+                const event = await storage.createWebhookEvent({
+                  apiKeyId: keyRecord.id,
+                  workspaceId: auth.workspaceId,
+                  eventType: "budget_alert",
+                  threshold,
+                  currentSpend,
+                  hardCap: keyRecord.monthlySpendLimit,
+                });
+                fireWebhook(keyRecord.webhookUrl, keyRecord.webhookSecret, event).catch(() => {});
+              }
+            }
+          }
+        }
         await checkIpAllowlist(req, res, async () => {
           const { handleFirewall } = await import("./middleware/firewall");
           const { blocked } = await handleFirewall(req, res, auth.workspaceId, auth.apiKeyId);
@@ -1255,13 +1787,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // ── SDK snippet endpoint ───────────────────────────────────────────────────
   app.get("/api/workspaces/:id/sdk-snippet", requireAuth, async (req, res) => {
     const workspaceId = req.params.id as string;
-    if (!workspaceId) return res.status(400).json({ message: "Invalid workspace ID" });
-
-    const workspace = await storage.getWorkspaceById(workspaceId);
-    if (!workspace) return res.status(404).json({ message: "Workspace not found" });
-
-    const user = req.user as User;
-    if (workspace.ownerId !== user.id) return res.status(403).json({ message: "Forbidden" });
+    const access = await requireWorkspaceAccess(req, res, workspaceId, "member");
+    if (!access) return;
 
     const publicUrl = getPublicUrl(req);
     const { toCodeSnippet } = await import("./gateway/sdk");

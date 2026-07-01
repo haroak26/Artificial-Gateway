@@ -12,7 +12,7 @@ import {
   Zap,
   BarChart3,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
 import { cn } from "@/lib/utils";
 import { useConfig } from "@/hooks/use-config";
 import {
@@ -149,7 +149,7 @@ export default function ModelDetail() {
           </Link>
         }
         actions={
-          <Button asChild disabled={!model.isEnabled}>
+          <Button asChild disabled={!model.isEnabled} size="small" tone="brand">
             <Link href="/home">
               Use in Playground
               <Terminal className="h-4 w-4" />

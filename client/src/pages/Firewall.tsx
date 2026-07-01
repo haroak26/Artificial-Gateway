@@ -32,6 +32,8 @@ import {
   PanelBody,
   Tag,
 } from "@/components/system";
+import { Button } from "@/components/button";
+import { SecondaryButton } from "@/components/secondary-button";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 import {
   Select,
@@ -466,14 +468,10 @@ export default function Firewall() {
                         Define your own regex patterns for custom threat detection
                       </PanelDescription>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowNewRule(true)}
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted"
-                    >
+                    <SecondaryButton size="small" onClick={() => setShowNewRule(true)}>
                       <Plus className="h-3.5 w-3.5" />
                       Add Rule
-                    </button>
+                    </SecondaryButton>
                   </div>
                 </PanelHeader>
 
@@ -544,23 +542,15 @@ export default function Firewall() {
                           </select>
                         </div>
                         <div className="ml-auto flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowNewRule(false);
-                              setRuleError("");
-                            }}
-                            className="inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs transition-colors hover:bg-muted"
-                          >
+                          <SecondaryButton size="small" onClick={() => {
+                            setShowNewRule(false);
+                            setRuleError("");
+                          }}>
                             Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={addRule}
-                            className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                          >
+                          </SecondaryButton>
+                          <Button tone="brand" size="small" onClick={addRule}>
                             Save Rule
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -639,15 +629,10 @@ export default function Firewall() {
                       <option value="violence">Violence</option>
                       <option value="legal">Legal</option>
                     </select>
-                    <button
-                      type="button"
-                      onClick={addBlocklistTerm}
-                      disabled={!newTerm.trim()}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
-                    >
+                    <SecondaryButton size="small" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
                       <Plus className="h-3.5 w-3.5" />
                       Add
-                    </button>
+                    </SecondaryButton>
                   </div>
                   {blocklist.length === 0 ? (
                     <p className="py-4 text-center text-xs text-muted-foreground">
@@ -707,19 +692,14 @@ export default function Firewall() {
                       <p className="text-[11px] text-muted-foreground">
                         This will not send the prompt to any provider
                       </p>
-                      <button
-                        type="button"
-                        onClick={runTest}
-                        disabled={!testPrompt.trim() || testLoading}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                      >
+                      <Button tone="brand" size="small" onClick={runTest} disabled={!testPrompt.trim() || testLoading} isLoading={testLoading}>
                         {testLoading ? (
                           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <TestTube className="h-3.5 w-3.5" />
+                          <FlaskConical className="h-3.5 w-3.5" />
                         )}
-                        {testLoading ? "Testing..." : "Run Test"}
-                      </button>
+                        Run Test
+                      </Button>
                     </div>
 
                     {/* Test results */}

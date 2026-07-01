@@ -8,6 +8,8 @@ import { apiUrl } from "@/lib/utils";
 
 type Step = "account" | "workspace" | "apikey";
 
+const steps: Step[] = ["account", "workspace", "apikey"];
+
 export default function Register() {
   const [step, setStep] = useState<Step>("account");
   const [name, setName] = useState("");
@@ -73,13 +75,13 @@ export default function Register() {
   }
 
   return (
-    <div className="w-full bg-background px-4">
-      <div className="mx-auto w-full max-w-sm">
-        <div className="mb-8 text-center">
+    <div className="flex min-h-full items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-10">
           {step === "account" && (
             <>
               <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground mt-2">
                 Get started with Artificial Gateway
               </p>
             </>
@@ -87,7 +89,7 @@ export default function Register() {
           {step === "workspace" && (
             <>
               <h1 className="text-2xl font-bold tracking-tight">Create your workspace</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground mt-2">
                 Name your workspace to get started
               </p>
             </>
@@ -95,112 +97,133 @@ export default function Register() {
           {step === "apikey" && (
             <>
               <h1 className="text-2xl font-bold tracking-tight">Your API Key</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground mt-2">
                 Save this key — you won't be able to see it again
               </p>
             </>
           )}
         </div>
 
-        {step === "account" && (
-          <form onSubmit={handleCreateAccount} className="space-y-4">
-            <div>
-              <label htmlFor="name" className="mb-1.5 block text-sm font-medium">
-                Name
-              </label>
-              <TextInput
-                id="name"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
+        <div className="flex items-center justify-center gap-2 mb-8">
+          {steps.map((s, i) => (
+            <div key={s} className="flex items-center gap-2">
+              <div
+                className={`h-2.5 w-2.5 rounded-full transition-colors ${
+                  step === s ? "bg-brand" : steps.indexOf(step) > i ? "bg-brand/50" : "bg-border"
+                }`}
               />
+              {i < steps.length - 1 && (
+                <div
+                  className={`h-px w-10 transition-colors ${
+                    steps.indexOf(step) > i ? "bg-brand/50" : "bg-border"
+                  }`}
+                />
+              )}
             </div>
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
-                Email
-              </label>
-              <TextInput
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-                Password
-              </label>
-              <TextInput
-                id="password"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
-              />
-            </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" size="small" tone="brand" className="w-full" disabled={submitting}>
-              {submitting ? "Creating account..." : "Create account"}
-            </Button>
-          </form>
-        )}
+          ))}
+        </div>
 
-        {step === "workspace" && (
-          <form onSubmit={handleCreateWorkspace} className="space-y-4">
-            <div>
-              <label htmlFor="workspaceName" className="mb-1.5 block text-sm font-medium">
-                Workspace Name
-              </label>
-              <TextInput
-                id="workspaceName"
-                type="text"
-                required
-                value={workspaceName}
-                onChange={(e) => setWorkspaceName(e.target.value)}
-                placeholder="My Workspace"
-              />
-            </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? "Creating workspace..." : "Create workspace"}
-            </Button>
-          </form>
-        )}
-
-        {step === "apikey" && (
-          <div className="space-y-4">
-            <div className="rounded-lg border border-border bg-background p-4">
-              <div className="flex items-center gap-2">
-                <code className="flex-1 font-mono text-xs break-all">{createdKey}</code>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(createdKey)}
-                  className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                </button>
+        <div className="rounded-xl border border-border bg-card p-8">
+          {step === "account" && (
+            <form onSubmit={handleCreateAccount} className="space-y-5">
+              <div>
+                <label htmlFor="name" className="mb-1.5 block text-sm font-medium">
+                  Name
+                </label>
+                <TextInput
+                  id="name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                />
               </div>
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
+                  Email
+                </label>
+                <TextInput
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+              </div>
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+                  Password
+                </label>
+                <TextInput
+                  id="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? "Creating account..." : "Create account"}
+              </Button>
+            </form>
+          )}
+
+          {step === "workspace" && (
+            <form onSubmit={handleCreateWorkspace} className="space-y-5">
+              <div>
+                <label htmlFor="workspaceName" className="mb-1.5 block text-sm font-medium">
+                  Workspace Name
+                </label>
+                <TextInput
+                  id="workspaceName"
+                  type="text"
+                  required
+                  value={workspaceName}
+                  onChange={(e) => setWorkspaceName(e.target.value)}
+                  placeholder="My Workspace"
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? "Creating workspace..." : "Create workspace"}
+              </Button>
+            </form>
+          )}
+
+          {step === "apikey" && (
+            <div className="space-y-5">
+              <div className="rounded-xl border border-border bg-background p-4">
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 font-mono text-xs break-all">{createdKey}</code>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(createdKey)}
+                    className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+                  </button>
+                </div>
+              </div>
+              <Button
+                type="button"
+                className="w-full"
+                onClick={() => setLocation("/home")}
+              >
+                Go to Home
+              </Button>
             </div>
-            <Button
-              type="button"
-              className="w-full"
-              onClick={() => setLocation("/home")}
-            >
-              Go to Home
-            </Button>
-          </div>
-        )}
+          )}
+        </div>
 
         {step === "account" && (
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link href="/auth?mode=signin" className="text-brand hover:text-brand/80 transition-colors">
+            <Link href="/auth?mode=signin" className="font-medium text-foreground underline">
               Sign in<ArrowUpRight className="ml-0.5 inline h-3 w-3" />
             </Link>
           </p>

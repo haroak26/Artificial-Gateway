@@ -1,160 +1,126 @@
-import nodemailer from "nodemailer";
-import {
-  sendVerificationEmailBrevo,
-  sendPasswordResetEmailBrevo,
-  sendEmailChangeVerificationBrevo,
-  sendTwoFactorEmailBrevo,
-} from "./brevo";
-import { buildEmailChangeTemplate, buildPasswordResetTemplate, buildTwoFactorTemplate, buildVerificationTemplate } from "./emailTemplates";
+import { Resend } from "resend";
 
-function getTransporter() {
-  const host = process.env.SMTP_HOST;
-  const port = parseInt(process.env.SMTP_PORT ?? "587", 10);
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+const resendApiKey = process.env.RESEND_API_KEY;
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
-  if (host && user && pass) {
-    return nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
+const FROM_ADDRESS = "noreply@artificialgateway.com";
+
+export function isEmailConfigured(): boolean {
+  return !!resend;
+}
+
+export async function sendInvitationEmail(params: {
+  email: string;
+  inviterName: string;
+  workspaceName: string;
+  role: string;
+  acceptLink: string;
+}): Promise<boolean> {
+  if (!resend) {
+    console.warn("[email] Resend not configured — invitation email not sent, but link available:", params.acceptLink);
+    return false;
+  }
+
+  const { email, inviterName, workspaceName, role, acceptLink } = params;
+  const roleLabel = role === "admin" ? "Admin" : "Member";
+
+  try {
+    await resend.emails.send({
+      from: FROM_ADDRESS,
+      to: email,
+      subject: `You've been invited to ${workspaceName} on Artificial Gateway`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto;">
+          <div style="background: #f5f5f5; border-radius: 8px; padding: 32px;">
+            <h2 style="margin: 0 0 8px; font-size: 20px; color: #111;">Invitation to join ${workspaceName}</h2>
+            <p style="color: #555; margin: 0 0 24px; font-size: 14px; line-height: 1.5;">
+              ${inviterName} has invited you to join the workspace <strong>${workspaceName}</strong> as a <strong>${roleLabel}</strong>.
+            </p>
+            <a href="${acceptLink}" style="display: inline-block; background: #6366f1; color: #fff; text-decoration: none; padding: 10px 24px; border-radius: 6px; font-size: 14px; font-weight: 500;">
+              Accept Invitation
+            </a>
+            <p style="color: #888; margin-top: 24px; font-size: 12px;">
+              This invitation expires in 7 days. If you weren't expecting this, you can safely ignore this email.
+            </p>
+          </div>
+        </div>
+      `,
     });
+    return true;
+  } catch (err) {
+    console.error("[email] Failed to send invitation:", err);
+    return false;
   }
-  return null;
 }
 
-const FROM = process.env.SMTP_FROM ?? "Artificial Gateway <noreply@artificial-gateway.com>";
-
-export async function sendVerificationEmail(
-  to: string,
-  token: string,
-  baseUrl: string,
-): Promise<void> {
-  const link = `${baseUrl}/api/me/verify-email?token=${token}`;
-  const { html, text } = buildVerificationTemplate(link);
-
-  if (process.env.BREVO_API_KEY) {
-    try {
-      await sendVerificationEmailBrevo(to, token, baseUrl);
-      return;
-    } catch (error) {
-      console.error("[email] Brevo verification send failed, attempting SMTP fallback:", error);
-    }
+export async function sendKeyRotationEmail(params: {
+  email: string;
+  keyName: string;
+  newKeyRaw: string;
+  graceDays: number;
+}): Promise<boolean> {
+  if (!resend) {
+    console.log(`[email] Rotation email not sent (Resend not configured). New key for "${params.keyName}": ${params.newKeyRaw}`);
+    return false;
   }
-
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.log(`[email] No SMTP configured. Verification link for ${to}:\n${link}`);
-    return;
+  try {
+    await resend.emails.send({
+      from: FROM_ADDRESS,
+      to: params.email,
+      subject: `API key "${params.keyName}" has been rotated`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto;">
+          <div style="background: #f5f5f5; border-radius: 8px; padding: 32px;">
+            <h2 style="margin: 0 0 8px; font-size: 20px; color: #111;">API Key Rotated: ${params.keyName}</h2>
+            <p style="color: #555; margin: 0 0 16px; font-size: 14px; line-height: 1.5;">
+              Your API key <strong>${params.keyName}</strong> has been automatically rotated.
+            </p>
+            <p style="color: #333; font-size: 13px; font-weight: 600; margin-bottom: 6px;">New API Key:</p>
+            <code style="display: block; background: #eee; padding: 10px 14px; border-radius: 4px; font-size: 12px; word-break: break-all; margin-bottom: 16px;">${params.newKeyRaw}</code>
+            <p style="color: #888; font-size: 12px;">
+              Your old key will continue to work for <strong>${params.graceDays} days</strong>.
+              Update your applications with the new key before then.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+    return true;
+  } catch (err) {
+    console.error("[email] Failed to send rotation email:", err);
+    return false;
   }
-
-  await transporter.sendMail({
-    from: FROM,
-    to,
-    subject: "Verify your email address",
-    text,
-    html,
-  });
 }
 
-export async function sendPasswordResetEmail(
-  to: string,
-  token: string,
-  baseUrl: string,
-): Promise<void> {
-  const link = `${baseUrl}/auth/reset-password?token=${token}`;
-  const { html, text } = buildPasswordResetTemplate(link);
-
-  if (process.env.BREVO_API_KEY) {
-    try {
-      await sendPasswordResetEmailBrevo(to, token, baseUrl);
-      return;
-    } catch (error) {
-      console.error("[email] Brevo password reset send failed, attempting SMTP fallback:", error);
-    }
+export async function sendKeyRotationWarningEmail(params: {
+  email: string;
+  keyName: string;
+  daysUntilRotation: number;
+}): Promise<boolean> {
+  if (!resend) return false;
+  try {
+    await resend.emails.send({
+      from: FROM_ADDRESS,
+      to: params.email,
+      subject: `API key "${params.keyName}" will rotate in ${params.daysUntilRotation} days`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto;">
+          <div style="background: #f5f5f5; border-radius: 8px; padding: 32px;">
+            <h2 style="margin: 0 0 8px; font-size: 20px; color: #111;">API Key Rotation Notice</h2>
+            <p style="color: #555; font-size: 14px; line-height: 1.5;">
+              Your API key <strong>${params.keyName}</strong> will be automatically rotated in <strong>${params.daysUntilRotation} days</strong>.
+            </p>
+            <p style="color: #888; font-size: 12px; margin-top: 16px;">
+              A new key will be generated and sent to you. No action is needed.
+              The old key will continue to work for 7 days after rotation.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+    return true;
+  } catch (err) {
+    console.error("[email] Failed to send rotation warning:", err);
+    return false;
   }
-
-  const transporter = getTransporter();
-
-  if (!transporter) {
-    console.log(`[email] No SMTP configured. Password reset link for ${to}:\n${link}`);
-    return;
-  }
-
-  await transporter.sendMail({
-    from: FROM,
-    to,
-    subject: "Reset your password",
-    text,
-    html,
-  });
-}
-
-export async function sendEmailChangeVerification(
-  to: string,
-  token: string,
-  baseUrl: string,
-): Promise<void> {
-  const link = `${baseUrl}/api/me/verify-email-change?token=${token}`;
-  const { html, text } = buildEmailChangeTemplate(link);
-
-  if (process.env.BREVO_API_KEY) {
-    try {
-      await sendEmailChangeVerificationBrevo(to, token, baseUrl);
-      return;
-    } catch (error) {
-      console.error("[email] Brevo email change verification send failed, attempting SMTP fallback:", error);
-    }
-  }
-
-  const transporter = getTransporter();
-
-  if (!transporter) {
-    console.log(`[email] No SMTP configured. Email change verification link for ${to}:\n${link}`);
-    return;
-  }
-
-  await transporter.sendMail({
-    from: FROM,
-    to,
-    subject: "Confirm your new email address",
-    text,
-    html,
-  });
-}
-
-
-export async function sendTwoFactorEmail(
-  to: string,
-  code: string,
-  challengeId: string,
-  token: string,
-  baseUrl: string,
-): Promise<void> {
-  const link = `${baseUrl}/api/login/verify-link?challengeId=${encodeURIComponent(challengeId)}&token=${encodeURIComponent(token)}`;
-  const { html, text } = buildTwoFactorTemplate(link, code);
-
-  if (process.env.BREVO_API_KEY) {
-    try {
-      await sendTwoFactorEmailBrevo(to, code, challengeId, token, baseUrl);
-      return;
-    } catch (error) {
-      console.error("[email] Brevo 2FA send failed, attempting SMTP fallback:", error);
-    }
-  }
-
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.log(`[email] No SMTP configured. 2FA verification link for ${to}:\n${link}\nCode: ${code}`);
-    return;
-  }
-
-  await transporter.sendMail({
-    from: FROM,
-    to,
-    subject: "Your verification code",
-    text,
-    html,
-  });
 }

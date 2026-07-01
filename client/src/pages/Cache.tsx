@@ -11,6 +11,7 @@ import {
   PanelBody,
   Stat,
 } from "@/components/system";
+import { SecondaryButton } from "@/components/secondary-button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -51,15 +52,10 @@ export default function Cache() {
         subtitle="Response caching by semantic similarity — reduce costs and latency"
         width="full"
         actions={
-          <button
-            type="button"
-            onClick={() => clearCache.mutate(undefined)}
-            disabled={clearCache.isPending || !stats?.totalEntries}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
-          >
+          <SecondaryButton size="small" onClick={() => clearCache.mutate(undefined)} disabled={clearCache.isPending || !stats?.totalEntries}>
             <Trash2 className="h-3 w-3" />
             Clear All
-          </button>
+          </SecondaryButton>
         }
       />
 
@@ -92,17 +88,13 @@ export default function Cache() {
             <PanelHeader>
               <PanelTitle>Entries by Model</PanelTitle>
               {entriesByModel.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const model = window.prompt("Model name to clear (leave empty for all):");
-                    if (model !== null) clearCache.mutate(model || undefined);
-                  }}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
+                <SecondaryButton size="small" onClick={() => {
+                  const model = window.prompt("Model name to clear (leave empty for all):");
+                  if (model !== null) clearCache.mutate(model || undefined);
+                }}>
                   <Trash2 className="h-3 w-3" />
                   Clear Model
-                </button>
+                </SecondaryButton>
               )}
             </PanelHeader>
             {entriesByModel.length === 0 ? (

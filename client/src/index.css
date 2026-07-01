@@ -14,7 +14,7 @@
   --input: 0 0% 90%;
   --primary: 0 0% 9%;
   --primary-foreground: 0 0% 100%;
-  --brand: 204 72% 70%;
+  --brand: 174 72% 38%;
   --brand-foreground: 0 0% 100%;
   --accent: 0 0% 96%;
   --accent-foreground: 0 0% 9%;
@@ -44,8 +44,8 @@
   }
 
   ::selection {
-    background-color: hsl(var(--brand) / 0.7);
-    color: hsl(204 10% 10%);
+    background-color: hsl(174 60% 90%);
+    color: hsl(174 50% 18%);
   }
   *::-webkit-scrollbar {
     display: none;
@@ -53,7 +53,7 @@
 
   html, body {
     min-height: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   html {

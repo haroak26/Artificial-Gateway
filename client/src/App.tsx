@@ -22,9 +22,15 @@ import Usage from "@/pages/Usage";
 import UsageLogs from "@/pages/UsageLogs";
 import Tracking from "@/pages/Tracking";
 import Team from "@/pages/Team";
+import Policy from "@/pages/Policy";
+import SLA from "@/pages/SLA";
+import Anomalies from "@/pages/Anomalies";
+import Deployment from "@/pages/Deployment";
+import AcceptInvitation from "@/pages/AcceptInvitation";
 import Billing from "@/pages/Billing";
 import Settings from "@/pages/Settings";
 import ApiKeys from "@/pages/ApiKeys";
+import CreateApiKey from "@/pages/CreateApiKey";
 import Playground from "@/pages/Playground";
 import ModelsPage from "@/pages/Models";
 import ModelDetail from "@/pages/ModelDetail";
@@ -147,17 +153,32 @@ function Router() {
       <Route path="/team">
         {() => <ProtectedWorkspaceLayoutRoute component={Team} />}
       </Route>
+      <Route path="/deployment">
+        {() => <ProtectedWorkspaceLayoutRoute component={Deployment} />}
+      </Route>
       <Route path="/billing">
         {() => <ProtectedWorkspaceLayoutRoute component={Billing} />}
       </Route>
       <Route path="/settings">
         {() => <ProtectedWorkspaceLayoutRoute component={Settings} />}
       </Route>
+      <Route path="/api-keys/create">
+        {() => <ProtectedWorkspaceLayoutRoute component={CreateApiKey} />}
+      </Route>
       <Route path="/api-keys">
         {() => <ProtectedWorkspaceLayoutRoute component={ApiKeys} />}
       </Route>
       <Route path="/gateway/health">
         {() => <ProtectedWorkspaceLayoutRoute component={GatewayHealth} />}
+      </Route>
+      <Route path="/policy">
+        {() => <ProtectedWorkspaceLayoutRoute component={Policy} />}
+      </Route>
+      <Route path="/sla">
+        {() => <ProtectedWorkspaceLayoutRoute component={SLA} />}
+      </Route>
+      <Route path="/anomalies">
+        {() => <ProtectedWorkspaceLayoutRoute component={Anomalies} />}
       </Route>
       <Route path="/guardrails">
         {() => <ProtectedWorkspaceLayoutRoute component={Guardrails} />}
@@ -189,6 +210,9 @@ function Router() {
         {() => <ProtectedAppLayoutRoute component={ProvidersPage} />}
       </Route>
 
+      <Route path="/invitations/accept">
+        {() => <AcceptInvitation />}
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );

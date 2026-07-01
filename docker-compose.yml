@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: artificial_gateway
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    ports:
+      - "5432:5432"
+
+  gateway:
+    image: artificial/gateway:latest
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD:-changeme}@db:5432/artificial_gateway
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5000}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      LICENSE_KEY: ${LICENSE_KEY:-}
+      LIQUID_ANOMALY_BASE_URL: ${LIQUID_ANOMALY_BASE_URL:-}
+      LIQUID_ANOMALY_API_KEY: ${LIQUID_ANOMALY_API_KEY:-}
+      DISABLE_HEARTBEAT: ${DISABLE_HEARTBEAT:-false}
+      INSTANCE_ID: ${INSTANCE_ID:-}
+      DEPLOYMENT_TYPE: ${DEPLOYMENT_TYPE:-docker}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

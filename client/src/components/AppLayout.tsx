@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { ReactNode, useState, useEffect } from "react";
 import { LogOut, Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
+import { SecondaryButton } from "@/components/secondary-button";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Dropdown,
@@ -37,7 +38,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   if (isAuthPage) {
     return (
       <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
-        <div className="mx-auto flex w-full max-w-[67.5rem] flex-1 flex-col border-x border-border">
+        <div className="mx-auto flex w-full max-w-[80rem] flex-1 flex-col border-x border-border">
           <div className="flex flex-1 items-center justify-center px-6">
             {children}
           </div>
@@ -48,7 +49,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
-      <div className="mx-auto flex w-full max-w-[67.5rem] flex-1 flex-col border-x border-border">
+      <div className="mx-auto flex w-full max-w-[80rem] flex-1 flex-col border-x border-border">
         <header className="sticky top-0 z-50 border-b border-border bg-background">
           <div className="flex h-14 items-center justify-between md:h-20 pl-6 md:pl-16 pr-6 md:pr-20">
             <Link href="/" className="flex items-center">
@@ -60,7 +61,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <Dropdown>
                   <DropdownTrigger asChild>
                     <button
-                      className={`px-3 py-1 text-sm transition-colors ${
+                      className={`rounded-md px-3 py-1 text-sm transition-colors ${
                         location.startsWith("/data/")
                           ? "text-foreground"
                           : "text-muted-foreground hover:text-foreground"
@@ -99,7 +100,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`px-3 py-1 text-sm transition-colors ${
+                      className={`rounded-md px-3 py-1 text-sm transition-colors ${
                         isActive
                           ? "text-foreground"
                           : "text-muted-foreground hover:text-foreground"
@@ -117,9 +118,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 {user ? (
                   <>
                     <span className="hidden text-sm text-muted-foreground sm:inline">{user.name}</span>
-                    <Button size="sm" variant="outline" asChild>
+                    <SecondaryButton asChild size="small">
                       <Link href="/home">Open workspace</Link>
-                    </Button>
+                    </SecondaryButton>
                     <button
                       onClick={logout}
                       className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
@@ -130,11 +131,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   </>
                 ) : (
                   <>
-                    <Button size="sm" variant="secondary" asChild>
-                      <Link href="/auth?mode=signin">Sign in</Link>
-                    </Button>
-                    <Button size="sm" asChild>
-                      <Link href="/auth?mode=signup">Get started</Link>
+                    <SecondaryButton asChild>
+                      <Link href="/auth?mode=signin">Sign In</Link>
+                    </SecondaryButton>
+                    <Button asChild tone="brand">
+                      <Link href="/auth?mode=signup">Get Started</Link>
                     </Button>
                   </>
                 )}
@@ -142,12 +143,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
               <div className="flex items-center gap-1.5 md:hidden">
                 {user ? (
-                  <Button size="sm" variant="outline" asChild>
+                  <SecondaryButton asChild size="small">
                     <Link href="/home">Workspace</Link>
-                  </Button>
+                  </SecondaryButton>
                 ) : (
-                  <Button size="sm" asChild>
-                    <Link href="/auth?mode=signup">Get started</Link>
+                  <Button asChild tone="brand">
+                    <Link href="/auth?mode=signup">Get Started</Link>
                   </Button>
                 )}
                 <button
@@ -227,9 +228,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 </div>
               ) : (
                 <div className="px-5 py-4">
-                  <Button variant="secondary" size="sm" className="w-full" asChild>
-                    <Link href="/auth?mode=signin">Sign in</Link>
-                  </Button>
+                  <SecondaryButton asChild size="small" className="w-full">
+                    <Link href="/auth?mode=signin">Sign In</Link>
+                  </SecondaryButton>
                 </div>
               )}
             </div>

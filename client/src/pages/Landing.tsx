@@ -2,7 +2,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
+import { SecondaryButton } from "@/components/secondary-button";
 import { TextInput } from "@/components/text-input";
 import { Section } from "@/components/system/section";
 import { SectionHeading } from "@/components/system/section-heading";
@@ -19,8 +20,6 @@ const BRANDS = [
   { name: "DeepSeek", src: "https://cdn.brandfetch.io/idC_7w82en/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1766410489022" },
   { name: "Mistral", src: "https://cdn.brandfetch.io/idtiX4Hc7r/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1750938652363" },
   { name: "Liquid AI", src: "https://cdn.brandfetch.io/idPsqoipfQ/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1774489215888" },
-  { name: "xAI", src: "https://cdn.brandfetch.io/iddjpnb3_W/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1739946163827" },
-  { name: "z.ai", src: "https://cdn.brandfetch.io/id2SThvT37/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1782073866642" },
   { name: "MiniMax", src: "https://cdn.brandfetch.io/idml4symqn/w/560/h/129/theme/dark/logo.webp?c=1bxid64Mup7aczewSAYMX&t=1751354677087" },
 ];
 
@@ -111,12 +110,12 @@ export default function Home() {
               One unified API for every major LLM provider. Swap models by changing a single string — no SDK changes, no vendor lock-in.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="bg-brand text-brand-foreground hover:bg-brand/90">
+              <Button asChild size="lg" tone="brand">
                 <Link href="/auth?mode=signup">Get Started<ArrowUpRight className="h-4 w-4" /></Link>
               </Button>
-              <Button asChild variant="outline" size="lg">
+              <SecondaryButton asChild>
                 <Link href="/docs">Read the Docs</Link>
-              </Button>
+              </SecondaryButton>
             </div>
           </motion.div>
       </section>
@@ -164,9 +163,9 @@ export default function Home() {
             ))}
           </ul>
           <div className="mt-8">
-            <Button asChild variant="outline" size="sm">
+            <SecondaryButton asChild size="small">
               <Link href="/docs">Read docs<ChevronRight className="h-3.5 w-3.5" /></Link>
-            </Button>
+            </SecondaryButton>
           </div>
         </div>
       </section>
@@ -295,7 +294,7 @@ export default function Home() {
             ))}
           </div>
           <div className="mt-8">
-            <Button asChild size="sm">
+            <Button asChild size="small" tone="brand">
               <Link href="/models">Browse all models<ArrowUpRight className="h-3.5 w-3.5" /></Link>
             </Button>
           </div>

@@ -27,6 +27,7 @@ import {
   PanelDescription,
   PanelBody,
 } from "@/components/system";
+import { SecondaryButton } from "@/components/secondary-button";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -511,15 +512,10 @@ export default function Guardrails() {
                       <option value="violence">Violence</option>
                       <option value="legal">Legal</option>
                     </select>
-                    <button
-                      type="button"
-                      onClick={addBlocklistTerm}
-                      disabled={!newTerm.trim()}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
-                    >
+                    <SecondaryButton size="small" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
                       <Plus className="h-3.5 w-3.5" />
                       Add
-                    </button>
+                    </SecondaryButton>
                   </div>
                   {blocklist.length === 0 ? (
                     <p className="text-xs text-muted-foreground py-4 text-center">No blocklist terms configured</p>

@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { Button } from "@/components/button";
 import {
   Container,
   Section,
@@ -83,14 +84,10 @@ export default function Account() {
               </div>
             </PanelHeader>
             <PanelBody>
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-destructive/30 bg-background px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive/5"
-              >
+              <Button tone="destructive" size="small" onClick={logout}>
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
-              </button>
+              </Button>
             </PanelBody>
           </Panel>
         </Container>

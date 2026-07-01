@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/button";
+
 import {
   Container,
   Section,
@@ -52,13 +54,9 @@ export default function Settings() {
                     onChange={(e) => setWorkspaceName(e.target.value)}
                     className="flex-1"
                   />
-                  <button
-                    type="button"
-                    onClick={save}
-                    className="inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                  >
+                  <Button tone="brand" size="small" onClick={save}>
                     {saved ? "Saved" : "Save"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </PanelBody>
@@ -108,12 +106,9 @@ export default function Settings() {
                     Permanently delete this workspace and all data
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="inline-flex h-9 items-center rounded-md border border-destructive/30 bg-background px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive/5"
-                >
+                <Button tone="destructive" size="small">
                   Delete
-                </button>
+                </Button>
               </div>
             </PanelBody>
           </Panel>

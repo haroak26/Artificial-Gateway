@@ -9,6 +9,7 @@ import {
   boolean,
   doublePrecision,
   vector,
+  unique,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -96,7 +97,88 @@ export const apiKeys = pgTable("api_keys", {
   monthlySpendLimit: doublePrecision("monthly_spend_limit"),
   allowedIps: text("allowed_ips").array(),
   firewallOverride: jsonb("firewall_override"),
+  groupId: uuid("group_id"),
+  userId: uuid("user_id"),
+  environment: text("environment").default("development"),
+  groupHardCap: doublePrecision("group_hard_cap"),
+  groupSoftCap: doublePrecision("group_soft_cap"),
+  expiresAt: timestamp("expires_at"),
+  timeWindowStart: text("time_window_start"),
+  timeWindowEnd: text("time_window_end"),
+  timeWindowDays: integer("time_window_days"),
+  webhookUrl: text("webhook_url"),
+  webhookSecret: text("webhook_secret"),
+  rotationPeriodDays: integer("rotation_period_days"),
+  rotatedAt: timestamp("rotated_at"),
+  replacesKeyId: uuid("replaces_key_id"),
+  replacedByKeyId: uuid("replaced_by_key_id"),
+  jwtIssuedAt: timestamp("jwt_issued_at"),
+  jwtVersion: integer("jwt_version").default(1),
+  budgetMode: text("budget_mode").default("allocated"),
+  slaPolicyId: uuid("sla_policy_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const keyTemplates = pgTable("key_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  config: jsonb("config").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const webhookEvents = pgTable("webhook_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  apiKeyId: uuid("api_key_id").notNull(),
+  workspaceId: uuid("workspace_id").notNull(),
+  eventType: text("event_type").notNull(),
+  threshold: doublePrecision("threshold"),
+  currentSpend: doublePrecision("current_spend"),
+  hardCap: doublePrecision("hard_cap"),
+  status: text("status").notNull().default("pending"),
+  responseStatus: integer("response_status"),
+  deliveredAt: timestamp("delivered_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const anomalyAlerts = pgTable("anomaly_alerts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  apiKeyId: uuid("api_key_id"),
+  alertType: text("alert_type").notNull(),
+  severity: text("severity").notNull(),
+  score: doublePrecision("score"),
+  metric: text("metric"),
+  currentValue: doublePrecision("current_value"),
+  expectedValue: doublePrecision("expected_value"),
+  actionTaken: text("action_taken").notNull().default("none"),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const selfHostedInstances = pgTable("self_hosted_instances", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  name: text("name").notNull(),
+  baseUrl: text("base_url").notNull(),
+  version: text("version"),
+  status: text("status").notNull().default("active"),
+  lastHeartbeatAt: timestamp("last_heartbeat_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const slaPolicies = pgTable("sla_policies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  name: text("name").notNull(),
+  priority: text("priority").notNull().default("latency"),
+  constraints: jsonb("constraints").notNull().default({}),
+  fallback: text("fallback").notNull().default("best_effort"),
+  splitting: jsonb("splitting"),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const firewallConfigs = pgTable("firewall_configs", {
@@ -162,6 +244,8 @@ export const usageLogs = pgTable("usage_logs", {
   routingAttempts: jsonb("routing_attempts"),
   attemptCount: integer("attempt_count").notNull().default(1),
   featureId: text("feature_id"),
+  slaPolicyId: uuid("sla_policy_id"),
+  slaSatisfied: boolean("sla_satisfied"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -189,6 +273,28 @@ export const semanticCache = pgTable("semantic_cache", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   lastAccessedAt: timestamp("last_accessed_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const workspaceMembers = pgTable("workspace_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  role: text("role").notNull().default("member"),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: unique().on(t.workspaceId, t.userId),
+}));
+
+export const invitations = pgTable("invitations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull(),
+  email: text("email").notNull(),
+  token: text("token").notNull().unique(),
+  role: text("role").notNull().default("member"),
+  status: text("status").notNull().default("pending"),
+  invitedById: uuid("invited_by_id").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const conversations = pgTable("conversations", {
@@ -358,6 +464,93 @@ export const featureUpdateSchema = z.object({
   color: z.string().max(7).optional(),
 });
 
+export const inviteSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  role: z.enum(["admin", "member"]).default("member"),
+});
+
+export const updateMemberRoleSchema = z.object({
+  role: z.enum(["admin", "member"]),
+});
+
+export const keyMemberBudgetSchema = z.object({
+  userId: z.string(),
+  username: z.string().optional(),
+  email: z.string().optional(),
+  budget: z.number().min(0).optional().nullable(),
+  softCap: z.number().min(0).optional().nullable(),
+  hardCap: z.number().min(0).optional().nullable(),
+  allowedProviderIds: z.array(z.string()).optional(),
+  allowedModelIds: z.array(z.string()).optional(),
+});
+
+export const accessTokenCreateSchema = z.object({
+  name: z.string().min(1).max(100),
+  environment: z.enum(["development", "production"]).default("development"),
+  allowedProviderIds: z.array(z.string()).optional(),
+  allowedModelIds: z.array(z.string()).optional(),
+  softCap: z.number().min(0).optional().nullable(),
+  hardCap: z.number().min(0).optional().nullable(),
+  members: z.array(keyMemberBudgetSchema).optional(),
+  budgetMode: z.enum(["allocated", "pool"]).default("allocated"),
+  expiresAt: z.string().optional().nullable(),
+  timeWindowStart: z.string().optional().nullable(),
+  timeWindowEnd: z.string().optional().nullable(),
+  timeWindowDays: z.number().int().min(0).max(127).optional().nullable(),
+  webhookUrl: z.string().url().optional().nullable(),
+  webhookSecret: z.string().optional().nullable(),
+  rotationPeriodDays: z.number().int().min(1).max(365).optional().nullable(),
+});
+
+export const slaPolicyCreateSchema = z.object({
+  name: z.string().min(1).max(100),
+  priority: z.enum(["cost", "latency", "reliability", "balanced"]).default("latency"),
+  constraints: z.object({
+    maxP99LatencyMs: z.number().min(0).optional(),
+    maxP50LatencyMs: z.number().min(0).optional(),
+    maxCostPerPromptToken: z.number().min(0).optional(),
+    maxCostPerCompletionToken: z.number().min(0).optional(),
+    minReliability: z.number().min(0).max(1).optional(),
+    preferredProviders: z.array(z.string()).optional(),
+    blockedProviders: z.array(z.string()).optional(),
+  }).default({}),
+  fallback: z.enum(["strict", "relax", "best_effort"]).default("best_effort"),
+  isDefault: z.boolean().default(false),
+});
+
+export const slaPolicyUpdateSchema = slaPolicyCreateSchema.partial();
+
+export const keyTemplateCreateSchema = z.object({
+  name: z.string().min(1).max(100),
+  description: z.string().max(500).optional(),
+  config: z.record(z.unknown()),
+});
+
+export const keyTemplateUpdateSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional(),
+  config: z.record(z.unknown()).optional(),
+});
+
+export const apiKeyUpdateSchemaExtended = apiKeyUpdateSchema.extend({
+  expiresAt: z.string().optional().nullable(),
+  timeWindowStart: z.string().optional().nullable(),
+  timeWindowEnd: z.string().optional().nullable(),
+  timeWindowDays: z.number().int().min(0).max(127).optional().nullable(),
+  webhookUrl: z.string().url().optional().nullable(),
+  webhookSecret: z.string().optional().nullable(),
+  rotationPeriodDays: z.number().int().min(1).max(365).optional().nullable(),
+  budgetMode: z.enum(["allocated", "pool"]).optional(),
+  slaPolicyId: z.string().uuid().optional().nullable(),
+});
+
+export type AnomalyAlert = typeof anomalyAlerts.$inferSelect;
+export type SlaPolicy = typeof slaPolicies.$inferSelect;
+export type SelfHostedInstance = typeof selfHostedInstances.$inferSelect;
+export type WorkspaceMember = typeof workspaceMembers.$inferSelect;
+export type Invitation = typeof invitations.$inferSelect;
+export type KeyTemplate = typeof keyTemplates.$inferSelect;
+export type WebhookEvent = typeof webhookEvents.$inferSelect;
 export type SemanticCacheEntry = typeof semanticCache.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type SafeUser = Omit<User, "password" | "emailVerificationToken" | "emailVerificationExpiry" | "pendingEmailToken" | "pendingEmailExpiry" | "passwordResetToken" | "passwordResetExpiry">;

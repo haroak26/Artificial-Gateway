@@ -100,6 +100,26 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
+  // Mount policy-as-code routes
+  const { registerPolicyRoutes } = await import("./routes-policy");
+  registerPolicyRoutes(app);
+
+  // Mount SLA routes
+  const { registerSlaRoutes } = await import("./routes-sla");
+  registerSlaRoutes(app);
+
+  // Mount deployment routes
+  const { registerDeploymentRoutes } = await import("./routes-deployment");
+  registerDeploymentRoutes(app);
+
+  // Start key rotation scheduler
+  const { startRotationScheduler } = await import("./jobs/key-rotation");
+  startRotationScheduler();
+
+  // Start anomaly detection scheduler
+  const { startAnomalyDetectionScheduler } = await import("./jobs/anomaly-detection");
+  startAnomalyDetectionScheduler();
+
   const { db } = await import("./db");
   const { semanticCache } = await import("@shared/schema");
 

@@ -27,44 +27,59 @@ export default function Login() {
   };
 
   return (
-    <div className="w-full bg-background px-4">
-      <div className="mx-auto w-full max-w-sm">
-        <div className="text-center mb-8">
-          <h1 className="text-lg font-semibold tracking-tight">Welcome back</h1>
-          <p className="text-[13px] text-muted-foreground mt-1">Sign in to Artificial Gateway</p>
+    <div className="flex min-h-full items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-10">
+          <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
+          <p className="text-sm text-muted-foreground mt-2">Sign in to your account</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <TextInput
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username or email"
-              autoFocus
-            />
-          </div>
-          <div>
-            <TextInput
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-            />
-          </div>
-          {error && <p className="text-[13px] text-destructive">{error}</p>}
-          <Button type="submit" size="small" tone="brand" className="w-full" disabled={login.isPending}>
-            {login.isPending ? "Signing in..." : "Sign in"}
-          </Button>
-        </form>
+        <div className="rounded-xl border border-border bg-card p-8">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="username" className="mb-1.5 block text-sm font-medium">
+                Username or email
+              </label>
+              <TextInput
+                id="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="you@example.com"
+                autoFocus
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+                Password
+              </label>
+              <TextInput
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" disabled={login.isPending}>
+              {login.isPending ? "Signing in..." : "Sign in"}
+            </Button>
+          </form>
+        </div>
 
-        <div className="mt-6 text-center space-y-2">
-          <Link href="/auth/forgot-password" className="text-[13px] text-muted-foreground hover:text-foreground transition-colors block">
+        <div className="mt-6 text-center space-y-3">
+          <Link
+            href="/auth/forgot-password"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors block"
+          >
             Forgot password?
           </Link>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Don't have an account?{" "}
-            <Link href="/auth?mode=signup" className="text-foreground underline">Sign up</Link>
+            <Link href="/auth?mode=signup" className="font-medium text-foreground underline">
+              Sign up
+            </Link>
           </p>
         </div>
       </div>

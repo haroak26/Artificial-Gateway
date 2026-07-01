@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/button";
 import { TextInput } from "@/components/text-input";
 import { apiUrl } from "@/lib/utils";
@@ -30,29 +31,47 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="w-full bg-background px-4">
-      <div className="mx-auto w-full max-w-sm">
-        <div className="text-center mb-8">
-          <h1 className="text-lg font-semibold tracking-tight">Set new password</h1>
+    <div className="flex min-h-full items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-10">
+          <h1 className="text-2xl font-bold tracking-tight">Set new password</h1>
+          <p className="text-sm text-muted-foreground mt-2">
+            Choose a new password for your account
+          </p>
         </div>
+
         {done ? (
-          <div className="text-center">
-            <p className="text-[13px] text-muted-foreground mb-4">Password updated successfully.</p>
-            <Link href="/auth" className="text-[13px] text-foreground underline">Sign in</Link>
+          <div className="rounded-xl border border-border bg-card p-8 text-center space-y-4">
+            <p className="text-sm text-muted-foreground">Password updated successfully.</p>
+            <Link
+              href="/auth"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Sign in
+            </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <TextInput
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="New password (8+ characters)"
-              required
-              minLength={8}
-            />
-            {error && <p className="text-[13px] text-destructive">{error}</p>}
-            <Button type="submit" size="small" tone="brand" className="w-full">Reset password</Button>
-          </form>
+          <div className="rounded-xl border border-border bg-card p-8">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+                  New password
+                </label>
+                <TextInput
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                  required
+                  minLength={8}
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full">Reset password</Button>
+            </form>
+          </div>
         )}
       </div>
     </div>

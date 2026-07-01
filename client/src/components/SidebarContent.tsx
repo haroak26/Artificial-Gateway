@@ -16,6 +16,10 @@ import {
   Receipt,
   Cog,
   User,
+  FileCode2,
+  AlertTriangle,
+  GitCompareArrows,
+  Globe,
 } from "lucide-react";
 
 type TabItem = {
@@ -39,6 +43,7 @@ const sections: { label: string; items: TabItem[] }[] = [
       { href: "/usage", label: "Usage", icon: ChartBar },
       { href: "/logs", label: "Logs", icon: FileText },
       { href: "/tracking", label: "Tracking", icon: Crosshair },
+      { href: "/anomalies", label: "Anomalies", icon: AlertTriangle },
     ],
   },
   {
@@ -48,12 +53,15 @@ const sections: { label: string; items: TabItem[] }[] = [
       { href: "/guardrails", label: "Guardrails", icon: Shield },
       { href: "/cache", label: "Semantic Cache", icon: HardDrive },
       { href: "/gateway/health", label: "Provider Health", icon: Heart },
+      { href: "/policy", label: "Policy", icon: FileCode2 },
+      { href: "/sla", label: "SLA Routing", icon: GitCompareArrows },
     ],
   },
   {
     label: "Workspace",
     items: [
       { href: "/team", label: "Team", icon: UserCheck },
+      { href: "/deployment", label: "Deployment", icon: Globe },
       { href: "/billing", label: "Billing", icon: Receipt },
       { href: "/settings", label: "Settings", icon: Cog },
     ],

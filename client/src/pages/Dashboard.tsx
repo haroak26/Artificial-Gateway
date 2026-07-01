@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
+import { SecondaryButton } from "@/components/secondary-button";
 import {
   PageHeader,
   Panel,
@@ -154,9 +155,9 @@ export default function Dashboard() {
                   >
                     <Copy className="h-4 w-4" />
                   </button>
-                  <Button variant="outline" size="sm" onClick={() => window.location.href = "/api-keys"}>
+                  <SecondaryButton size="small" onClick={() => window.location.href = "/api-keys"}>
                     Manage
-                  </Button>
+                  </SecondaryButton>
                 </div>
               </PanelBody>
             </Panel>
@@ -168,10 +169,10 @@ export default function Dashboard() {
         <Panel>
           <PanelHeader className="flex items-center justify-between">
             <PanelTitle>Recent Requests</PanelTitle>
-            <Button variant="outline" size="sm" className="gap-1" onClick={() => window.location.href = "/logs"}>
+            <SecondaryButton size="small" className="gap-1" onClick={() => window.location.href = "/logs"}>
               View All
               <ArrowUpRight className="h-3 w-3" />
-            </Button>
+            </SecondaryButton>
           </PanelHeader>
           {recentLogs.length === 0 ? (
             <PanelBody>

@@ -2,24 +2,13 @@ import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { createHash, randomBytes } from "crypto";
 import {
-  users,
-  workspaces,
-  providers,
-  models,
-  apiKeys,
-  usageLogs,
-  features,
-  firewallConfigs,
-  firewallAuditLog,
-  type User,
-  type Workspace,
-  type Provider,
-  type Model,
-  type ApiKey,
-  type Feature,
-  type UsageLog,
-  type FirewallConfig,
-  type FirewallAuditLogEntry,
+  users, workspaces, providers, models, apiKeys, usageLogs, features,
+  firewallConfigs, firewallAuditLog, workspaceMembers, invitations,
+  keyTemplates, webhookEvents, anomalyAlerts, slaPolicies,
+  type User, type Workspace, type Provider, type Model, type ApiKey,
+  type Feature, type UsageLog, type FirewallConfig, type FirewallAuditLogEntry,
+  type WorkspaceMember, type Invitation, type KeyTemplate, type WebhookEvent,
+  type AnomalyAlert, type SlaPolicy,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -38,6 +27,41 @@ export interface IStorage {
   listWorkspaces(ownerId: string): Promise<Workspace[]>;
   getWorkspaceById(id: string): Promise<Workspace | undefined>;
 
+  getWorkspaceMember(workspaceId: string, userId: string): Promise<WorkspaceMember | undefined>;
+  listWorkspaceMembers(workspaceId: string): Promise<(WorkspaceMember & { user: Pick<User, "id" | "username" | "email" | "displayName" | "avatarUrl"> })[]>;
+  addWorkspaceMember(workspaceId: string, userId: string, role: string): Promise<WorkspaceMember>;
+  removeWorkspaceMember(workspaceId: string, memberId: string): Promise<void>;
+  updateMemberRole(workspaceId: string, memberId: string, role: string): Promise<WorkspaceMember>;
+
+  createInvitation(data: { workspaceId: string; email: string; token: string; role: string; invitedById: string; expiresAt: Date }): Promise<Invitation>;
+  getInvitationByToken(token: string): Promise<Invitation | undefined>;
+  listWorkspaceInvitations(workspaceId: string): Promise<(Invitation & { inviter: Pick<User, "id" | "username" | "displayName"> })[]>;
+  cancelInvitation(invitationId: string): Promise<void>;
+  acceptInvitation(token: string, userId: string): Promise<WorkspaceMember>;
+
+  createKeyTemplate(workspaceId: string, data: { name: string; description?: string; config: Record<string, unknown> }): Promise<KeyTemplate>;
+  listKeyTemplates(workspaceId: string): Promise<KeyTemplate[]>;
+  getKeyTemplate(id: string): Promise<KeyTemplate | undefined>;
+  updateKeyTemplate(id: string, data: { name?: string; description?: string; config?: Record<string, unknown> }): Promise<KeyTemplate>;
+  deleteKeyTemplate(id: string): Promise<void>;
+
+  createWebhookEvent(data: { apiKeyId: string; workspaceId: string; eventType: string; threshold?: number; currentSpend?: number; hardCap?: number }): Promise<WebhookEvent>;
+  listWebhookEvents(apiKeyId: string, limit?: number): Promise<WebhookEvent[]>;
+  updateWebhookEvent(id: string, data: { status: string; responseStatus?: number; deliveredAt?: Date }): Promise<WebhookEvent>;
+
+  createAnomalyAlert(data: { workspaceId: string; apiKeyId?: string; alertType: string; severity: string; score?: number; metric?: string; currentValue?: number; expectedValue?: number; actionTaken?: string }): Promise<AnomalyAlert>;
+  listAnomalyAlerts(workspaceId: string, limit?: number, offset?: number): Promise<AnomalyAlert[]>;
+  resolveAnomalyAlert(id: string): Promise<AnomalyAlert>;
+
+  createSlaPolicy(workspaceId: string, data: { name: string; priority: string; constraints: Record<string, unknown>; fallback: string; isDefault?: boolean }): Promise<SlaPolicy>;
+  listSlaPolicies(workspaceId: string): Promise<SlaPolicy[]>;
+  getSlaPolicy(id: string): Promise<SlaPolicy | undefined>;
+  updateSlaPolicy(id: string, data: Partial<{ name: string; priority: string; constraints: Record<string, unknown>; fallback: string; isDefault: boolean }>): Promise<SlaPolicy>;
+  deleteSlaPolicy(id: string): Promise<void>;
+  getDefaultSlaPolicy(workspaceId: string): Promise<SlaPolicy | undefined>;
+
+  getGroupUsage(groupId: string, workspaceId: string): Promise<number>;
+
   createProvider(data: { name: string; displayName: string; baseUrl: string; apiKey: string; logoUrl?: string | null; createdById?: string }): Promise<Provider>;
   listProviders(): Promise<Provider[]>;
   getProviderById(id: string): Promise<Provider | undefined>;
@@ -51,12 +75,13 @@ export interface IStorage {
   updateModel(id: string, data: Partial<Model>): Promise<Model>;
   deleteModel(id: string): Promise<void>;
 
-  createApiKey(workspaceId: string, name?: string): Promise<{ apiKey: ApiKey; rawKey: string }>;
-  listApiKeys(workspaceId: string): Promise<ApiKey[]>;
+  createApiKey(workspaceId: string, name?: string, extra?: Record<string, any>): Promise<{ apiKey: ApiKey; rawKey: string }>;
+  listApiKeys(workspaceId: string, userId?: string): Promise<ApiKey[]>;
   updateApiKey(id: string, data: Partial<ApiKey>): Promise<ApiKey>;
   deleteApiKey(workspaceId: string, keyId: string): Promise<void>;
   getWorkspaceByApiKey(rawKey: string): Promise<Workspace | undefined>;
   getFullApiKeyByHash(keyHash: string): Promise<ApiKey | undefined>;
+  getApiKeyById(id: string): Promise<ApiKey | undefined>;
   getMonthlySpend(workspaceId: string): Promise<number>;
   getUserMonthlyRequestCount(userId: string): Promise<number>;
 
@@ -159,21 +184,275 @@ export class DatabaseStorage implements IStorage {
       await db.delete(usageLogs).where(eq(usageLogs.workspaceId, ws.id));
     }
     await db.delete(workspaces).where(eq(workspaces.ownerId, id));
+    await db.delete(workspaceMembers).where(eq(workspaceMembers.userId, id));
+    await db.delete(invitations).where(eq(invitations.invitedById, id));
     await db.delete(users).where(eq(users.id, id));
   }
 
   async createWorkspace(ownerId: string, name: string): Promise<Workspace> {
     const [workspace] = await db.insert(workspaces).values({ ownerId, name }).returning();
+    await db.insert(workspaceMembers).values({ workspaceId: workspace.id, userId: ownerId, role: "owner" });
     return workspace;
   }
 
-  async listWorkspaces(ownerId: string): Promise<Workspace[]> {
-    return db.select().from(workspaces).where(eq(workspaces.ownerId, ownerId)).orderBy(desc(workspaces.createdAt));
+  async listWorkspaces(userId: string): Promise<Workspace[]> {
+    const owned = db.select().from(workspaces).where(eq(workspaces.ownerId, userId));
+    const member = db
+      .select({ id: workspaces.id, ownerId: workspaces.ownerId, name: workspaces.name, createdAt: workspaces.createdAt })
+      .from(workspaceMembers)
+      .innerJoin(workspaces, eq(workspaceMembers.workspaceId, workspaces.id))
+      .where(eq(workspaceMembers.userId, userId));
+    const results = await Promise.all([owned, member]);
+    const seen = new Set<string>();
+    const combined: Workspace[] = [];
+    for (const w of [...results[0], ...results[1]]) {
+      if (!seen.has(w.id)) {
+        seen.add(w.id);
+        combined.push(w);
+      }
+    }
+    combined.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return combined;
   }
 
   async getWorkspaceById(id: string): Promise<Workspace | undefined> {
     const [workspace] = await db.select().from(workspaces).where(eq(workspaces.id, id));
     return workspace;
+  }
+
+  // ── Workspace Members ─────────────────────────────────────────────────────
+  async getWorkspaceMember(workspaceId: string, userId: string): Promise<WorkspaceMember | undefined> {
+    const [member] = await db
+      .select()
+      .from(workspaceMembers)
+      .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)))
+      .limit(1);
+    return member;
+  }
+
+  async listWorkspaceMembers(workspaceId: string): Promise<(WorkspaceMember & { user: Pick<User, "id" | "username" | "email" | "displayName" | "avatarUrl"> })[]> {
+    return db
+      .select({
+        id: workspaceMembers.id,
+        workspaceId: workspaceMembers.workspaceId,
+        userId: workspaceMembers.userId,
+        role: workspaceMembers.role,
+        joinedAt: workspaceMembers.joinedAt,
+        user: {
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          displayName: users.displayName,
+          avatarUrl: users.avatarUrl,
+        },
+      })
+      .from(workspaceMembers)
+      .innerJoin(users, eq(workspaceMembers.userId, users.id))
+      .where(eq(workspaceMembers.workspaceId, workspaceId))
+      .orderBy(workspaceMembers.joinedAt);
+  }
+
+  async addWorkspaceMember(workspaceId: string, userId: string, role: string): Promise<WorkspaceMember> {
+    const [member] = await db
+      .insert(workspaceMembers)
+      .values({ workspaceId, userId, role })
+      .returning();
+    return member;
+  }
+
+  async removeWorkspaceMember(workspaceId: string, memberId: string): Promise<void> {
+    await db
+      .delete(workspaceMembers)
+      .where(and(eq(workspaceMembers.id, memberId), eq(workspaceMembers.workspaceId, workspaceId)));
+  }
+
+  async updateMemberRole(workspaceId: string, memberId: string, role: string): Promise<WorkspaceMember> {
+    const [member] = await db
+      .update(workspaceMembers)
+      .set({ role })
+      .where(and(eq(workspaceMembers.id, memberId), eq(workspaceMembers.workspaceId, workspaceId)))
+      .returning();
+    return member;
+  }
+
+  // ── Invitations ───────────────────────────────────────────────────────────
+  async createInvitation(data: { workspaceId: string; email: string; token: string; role: string; invitedById: string; expiresAt: Date }): Promise<Invitation> {
+    const [invitation] = await db.insert(invitations).values(data).returning();
+    return invitation;
+  }
+
+  async getInvitationByToken(token: string): Promise<Invitation | undefined> {
+    const [invitation] = await db
+      .select()
+      .from(invitations)
+      .where(eq(invitations.token, token))
+      .limit(1);
+    return invitation;
+  }
+
+  async listWorkspaceInvitations(workspaceId: string): Promise<(Invitation & { inviter: Pick<User, "id" | "username" | "displayName"> })[]> {
+    return db
+      .select({
+        id: invitations.id,
+        workspaceId: invitations.workspaceId,
+        email: invitations.email,
+        token: invitations.token,
+        role: invitations.role,
+        status: invitations.status,
+        invitedById: invitations.invitedById,
+        expiresAt: invitations.expiresAt,
+        createdAt: invitations.createdAt,
+        inviter: {
+          id: users.id,
+          username: users.username,
+          displayName: users.displayName,
+        },
+      })
+      .from(invitations)
+      .innerJoin(users, eq(invitations.invitedById, users.id))
+      .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.status, "pending")))
+      .orderBy(desc(invitations.createdAt));
+  }
+
+  async cancelInvitation(invitationId: string): Promise<void> {
+    await db
+      .update(invitations)
+      .set({ status: "cancelled" })
+      .where(eq(invitations.id, invitationId));
+  }
+
+  async acceptInvitation(token: string, userId: string): Promise<WorkspaceMember> {
+    const invitation = await this.getInvitationByToken(token);
+    if (!invitation || invitation.status !== "pending") {
+      throw new Error("Invalid or expired invitation");
+    }
+    if (invitation.expiresAt < new Date()) {
+      await db.update(invitations).set({ status: "expired" }).where(eq(invitations.id, invitation.id));
+      throw new Error("Invitation has expired");
+    }
+    const [member] = await db
+      .insert(workspaceMembers)
+      .values({ workspaceId: invitation.workspaceId, userId, role: invitation.role })
+      .returning();
+    await db.update(invitations).set({ status: "accepted" }).where(eq(invitations.id, invitation.id));
+    return member;
+  }
+
+  // ── Key Templates ─────────────────────────────────────────────────────────
+  async createKeyTemplate(workspaceId: string, data: { name: string; description?: string; config: Record<string, unknown> }): Promise<KeyTemplate> {
+    const [template] = await db.insert(keyTemplates).values({ workspaceId, ...data }).returning();
+    return template;
+  }
+
+  async listKeyTemplates(workspaceId: string): Promise<KeyTemplate[]> {
+    return db.select().from(keyTemplates).where(eq(keyTemplates.workspaceId, workspaceId)).orderBy(desc(keyTemplates.createdAt));
+  }
+
+  async getKeyTemplate(id: string): Promise<KeyTemplate | undefined> {
+    const [template] = await db.select().from(keyTemplates).where(eq(keyTemplates.id, id)).limit(1);
+    return template;
+  }
+
+  async updateKeyTemplate(id: string, data: { name?: string; description?: string; config?: Record<string, unknown> }): Promise<KeyTemplate> {
+    const [template] = await db.update(keyTemplates).set(data).where(eq(keyTemplates.id, id)).returning();
+    return template;
+  }
+
+  async deleteKeyTemplate(id: string): Promise<void> {
+    await db.delete(keyTemplates).where(eq(keyTemplates.id, id));
+  }
+
+  // ── Webhook Events ─────────────────────────────────────────────────────────
+  async createWebhookEvent(data: { apiKeyId: string; workspaceId: string; eventType: string; threshold?: number; currentSpend?: number; hardCap?: number }): Promise<WebhookEvent> {
+    const [event] = await db.insert(webhookEvents).values(data as any).returning();
+    return event;
+  }
+
+  async listWebhookEvents(apiKeyId: string, limit = 20): Promise<WebhookEvent[]> {
+    return db.select().from(webhookEvents).where(eq(webhookEvents.apiKeyId, apiKeyId)).orderBy(desc(webhookEvents.createdAt)).limit(limit);
+  }
+
+  async updateWebhookEvent(id: string, data: { status: string; responseStatus?: number; deliveredAt?: Date }): Promise<WebhookEvent> {
+    const [event] = await db.update(webhookEvents).set(data).where(eq(webhookEvents.id, id)).returning();
+    return event;
+  }
+
+  // ── Anomaly Alerts ──────────────────────────────────────────────────────
+  async createAnomalyAlert(data: { workspaceId: string; apiKeyId?: string; alertType: string; severity: string; score?: number; metric?: string; currentValue?: number; expectedValue?: number; actionTaken?: string }): Promise<AnomalyAlert> {
+    const [alert] = await db.insert(anomalyAlerts).values(data as any).returning();
+    return alert;
+  }
+
+  async listAnomalyAlerts(workspaceId: string, limit = 50, offset = 0): Promise<AnomalyAlert[]> {
+    return db.select().from(anomalyAlerts)
+      .where(eq(anomalyAlerts.workspaceId, workspaceId))
+      .orderBy(desc(anomalyAlerts.createdAt))
+      .limit(limit).offset(offset);
+  }
+
+  async resolveAnomalyAlert(id: string): Promise<AnomalyAlert> {
+    const [alert] = await db.update(anomalyAlerts).set({ resolvedAt: new Date() }).where(eq(anomalyAlerts.id, id)).returning();
+    return alert;
+  }
+
+  // ── SLA Policies ──────────────────────────────────────────────────────────
+  async createSlaPolicy(workspaceId: string, data: { name: string; priority: string; constraints: Record<string, unknown>; fallback: string; isDefault?: boolean }): Promise<SlaPolicy> {
+    if (data.isDefault) {
+      await db.update(slaPolicies).set({ isDefault: false }).where(eq(slaPolicies.workspaceId, workspaceId));
+    }
+    const [policy] = await db.insert(slaPolicies).values({ workspaceId, ...data }).returning();
+    return policy;
+  }
+
+  async listSlaPolicies(workspaceId: string): Promise<SlaPolicy[]> {
+    return db.select().from(slaPolicies).where(eq(slaPolicies.workspaceId, workspaceId)).orderBy(desc(slaPolicies.createdAt));
+  }
+
+  async getSlaPolicy(id: string): Promise<SlaPolicy | undefined> {
+    const [policy] = await db.select().from(slaPolicies).where(eq(slaPolicies.id, id)).limit(1);
+    return policy;
+  }
+
+  async updateSlaPolicy(id: string, data: Partial<{ name: string; priority: string; constraints: Record<string, unknown>; fallback: string; isDefault: boolean }>): Promise<SlaPolicy> {
+    if (data.isDefault) {
+      const policy = await this.getSlaPolicy(id);
+      if (policy) {
+        await db.update(slaPolicies).set({ isDefault: false }).where(eq(slaPolicies.workspaceId, policy.workspaceId));
+      }
+    }
+    const [policy] = await db.update(slaPolicies).set({ ...data, updatedAt: new Date() }).where(eq(slaPolicies.id, id)).returning();
+    return policy;
+  }
+
+  async deleteSlaPolicy(id: string): Promise<void> {
+    await db.delete(slaPolicies).where(eq(slaPolicies.id, id));
+  }
+
+  async getDefaultSlaPolicy(workspaceId: string): Promise<SlaPolicy | undefined> {
+    const [policy] = await db.select().from(slaPolicies)
+      .where(and(eq(slaPolicies.workspaceId, workspaceId), eq(slaPolicies.isDefault, true)))
+      .limit(1);
+    return policy;
+  }
+
+  // ── Group Usage ────────────────────────────────────────────────────────────
+  async getGroupUsage(groupId: string, workspaceId: string): Promise<number> {
+    const now = new Date();
+    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const [result] = await db
+      .select({
+        total: sql<number>`coalesce(sum(${usageLogs.costUsd}), 0)`,
+      })
+      .from(apiKeys)
+      .innerJoin(usageLogs, eq(apiKeys.id, usageLogs.apiKeyId))
+      .where(
+        and(
+          eq(apiKeys.groupId, groupId),
+          eq(apiKeys.workspaceId, workspaceId),
+          gte(usageLogs.createdAt, firstOfMonth),
+        )
+      );
+    return Number(result?.total ?? 0);
   }
 
   // ── Providers ──────────────────────────────────────────────────────────────
@@ -236,24 +515,39 @@ export class DatabaseStorage implements IStorage {
   }
 
   // ── API Keys ───────────────────────────────────────────────────────────────
-  async createApiKey(workspaceId: string, name?: string): Promise<{ apiKey: ApiKey; rawKey: string }> {
-    const rawKey = `ag_${randomBytes(32).toString("hex")}`;
+  async createApiKey(workspaceId: string, name?: string, extra?: Record<string, any>): Promise<{ apiKey: ApiKey; rawKey: string }> {
+    const rawKey = `sk-ag-${randomBytes(32).toString("hex")}`;
     const keyHash = createHash("sha256").update(rawKey).digest("hex");
-    const keyPrefix = rawKey.slice(0, 12);
+    const keyPrefix = rawKey.slice(0, 14);
 
-    const [apiKey] = await db.insert(apiKeys).values({
-      workspaceId,
-      keyHash,
-      keyPrefix,
+    const values: Record<string, any> = {
+      workspaceId, keyHash, keyPrefix,
       name: name ?? "Default",
-    }).returning();
+      environment: extra?.environment ?? "development",
+    };
+    for (const key of ["groupId", "userId", "groupHardCap", "groupSoftCap", "monthlySpendLimit",
+      "rateLimitRpm", "expiresAt", "timeWindowStart", "timeWindowEnd", "timeWindowDays",
+      "webhookUrl", "webhookSecret", "rotationPeriodDays", "jwtIssuedAt", "jwtVersion",
+      "budgetMode", "slaPolicyId"]) {
+      if (key in (extra ?? {})) values[key] = extra![key] ?? null;
+    }
+    const [apiKey] = await db.insert(apiKeys).values(values as any).returning();
 
     return { apiKey, rawKey };
   }
 
-  async listApiKeys(workspaceId: string): Promise<ApiKey[]> {
+  async getApiKeyById(id: string): Promise<ApiKey | undefined> {
+    const [key] = await db.select().from(apiKeys).where(eq(apiKeys.id, id)).limit(1);
+    return key;
+  }
+
+  async listApiKeys(workspaceId: string, userId?: string): Promise<ApiKey[]> {
+    const conditions = [eq(apiKeys.workspaceId, workspaceId)];
+    if (userId) {
+      conditions.push(eq(apiKeys.userId, userId));
+    }
     return db.select().from(apiKeys)
-      .where(eq(apiKeys.workspaceId, workspaceId))
+      .where(and(...conditions))
       .orderBy(desc(apiKeys.createdAt));
   }
 
