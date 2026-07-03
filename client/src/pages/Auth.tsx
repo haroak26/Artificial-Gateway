@@ -55,7 +55,6 @@ export default function Auth() {
           {isSignInMode ? (
             <Button
               onClick={() => setLocation("/auth/login")}
-              tone="brand"
               className="w-full"
             >
               <Mail className="h-4 w-4" />
@@ -64,7 +63,6 @@ export default function Auth() {
           ) : (
             <Button
               onClick={() => setLocation("/auth/register")}
-              tone="brand"
               className="w-full"
             >
               <Mail className="h-4 w-4" />

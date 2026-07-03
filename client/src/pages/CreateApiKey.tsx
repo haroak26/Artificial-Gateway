@@ -5,7 +5,6 @@ import { useLocation } from "wouter";
 import { ArrowLeft, Plus, Trash2, Check, Copy, Users } from "lucide-react";
 import { TextInput } from "@/components/text-input";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { apiUrl } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -752,11 +751,10 @@ export default function CreateApiKey() {
 
           {/* Submit */}
           <div className="flex items-center justify-end gap-3 pb-8">
-            <SecondaryButton onClick={() => setLocation("/api-keys")}>
+            <Button design="outline" onClick={() => setLocation("/api-keys")}>
               Cancel
-            </SecondaryButton>
+            </Button>
             <Button
-              tone="brand"
               onClick={() => createKey.mutate()}
               isLoading={createKey.isPending}
             >

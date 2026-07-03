@@ -5,7 +5,6 @@ import { useToast } from "@/hooks/use-toast";
 import { apiUrl } from "@/lib/utils";
 import { Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody } from "@/components/system";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 
 const DEFAULT_YAML = `# Define a key or access token as code
 name: production-frontend
@@ -102,13 +101,13 @@ export default function Policy() {
           </Panel>
 
           <div className="flex flex-wrap items-center gap-3">
-            <SecondaryButton size="small" onClick={() => validatePolicy.mutate()} isLoading={validatePolicy.isPending}>
+            <Button design="outline" size="xs" onClick={() => validatePolicy.mutate()} isLoading={validatePolicy.isPending}>
               {validatePolicy.isPending ? "Validating..." : "Validate"}
-            </SecondaryButton>
-            <SecondaryButton size="small" onClick={() => diffPolicy.mutate()} isLoading={diffPolicy.isPending}>
+            </Button>
+            <Button design="outline" size="xs" onClick={() => diffPolicy.mutate()} isLoading={diffPolicy.isPending}>
               {diffPolicy.isPending ? "Diffing..." : "Preview Changes"}
-            </SecondaryButton>
-            <Button tone="brand" onClick={() => applyPolicy.mutate()} isLoading={applyPolicy.isPending}>
+            </Button>
+            <Button onClick={() => applyPolicy.mutate()} isLoading={applyPolicy.isPending}>
               {applyPolicy.isPending ? "Applying..." : "Apply Policy"}
             </Button>
           </div>

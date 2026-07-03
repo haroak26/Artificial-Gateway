@@ -5,7 +5,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2 } from "lucide-react";
 import { TextInput } from "@/components/text-input";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { apiUrl } from "@/lib/utils";
 import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
@@ -139,7 +138,7 @@ export default function SLA() {
                   </label>
                 </div>
               </div>
-              <Button tone="brand" onClick={() => createPolicy.mutate()} isLoading={createPolicy.isPending} disabled={!name}>
+              <Button onClick={() => createPolicy.mutate()} isLoading={createPolicy.isPending} disabled={!name}>
                 <Plus className="h-3.5 w-3.5" />
                 Create Policy
               </Button>
@@ -200,7 +199,7 @@ export default function SLA() {
                   <TextInput value={simModel} onChange={(e) => setSimModel(e.target.value)} placeholder="gpt-4o" />
                 </div>
                 <div className="flex items-end">
-                  <Button tone="brand" onClick={() => simulate.mutate()} isLoading={simulate.isPending} disabled={!simPolicyId}>
+                  <Button onClick={() => simulate.mutate()} isLoading={simulate.isPending} disabled={!simPolicyId}>
                     Simulate
                   </Button>
                 </div>

@@ -1,5 +1,5 @@
 import { Eye, EyeOff } from "lucide-react";
-import { IconButton, type IconButtonProps } from "@/components/icon-button";
+import { IconButton, type IconButtonProps } from "@/components/button";
 
 export interface PasswordToggleProps
   extends Omit<IconButtonProps, "children" | "aria-label" | "size"> {
@@ -12,7 +12,7 @@ export function PasswordToggle({ visible, onToggle, ...props }: PasswordTogglePr
   return (
     <IconButton
       type="button"
-      size="small"
+      size="xs"
       onClick={onToggle}
       aria-label={visible ? "Hide password" : "Show password"}
       {...props}

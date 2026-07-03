@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { cn } from "@/lib/utils";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
@@ -139,13 +138,13 @@ export default function Pricing() {
                 </PanelBody>
                 <div className="px-5 pb-5">
                   {tier.popular ? (
-                    <Button tone="brand" className="w-full">
+                    <Button className="w-full">
                       {tier.cta}
                     </Button>
                   ) : (
-                    <SecondaryButton className="w-full">
+                    <Button design="outline" className="w-full">
                       {tier.cta}
-                    </SecondaryButton>
+                    </Button>
                   )}
                 </div>
               </Panel>

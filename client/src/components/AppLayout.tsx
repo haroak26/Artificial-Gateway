@@ -2,7 +2,6 @@ import { Link, useLocation } from "wouter";
 import { ReactNode, useState, useEffect } from "react";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Dropdown,
@@ -118,9 +117,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 {user ? (
                   <>
                     <span className="hidden text-sm text-muted-foreground sm:inline">{user.name}</span>
-                    <SecondaryButton asChild size="small">
+                    <Button design="outline" asChild size="xs">
                       <Link href="/home">Open workspace</Link>
-                    </SecondaryButton>
+                    </Button>
                     <button
                       onClick={logout}
                       className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
@@ -131,10 +130,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   </>
                 ) : (
                   <>
-                    <SecondaryButton asChild>
+                    <Button design="outline" asChild>
                       <Link href="/auth?mode=signin">Sign In</Link>
-                    </SecondaryButton>
-                    <Button asChild tone="brand">
+                    </Button>
+                    <Button asChild>
                       <Link href="/auth?mode=signup">Get Started</Link>
                     </Button>
                   </>
@@ -143,13 +142,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
               <div className="flex items-center gap-1.5 md:hidden">
                 {user ? (
-                  <SecondaryButton asChild size="small">
+                  <Button design="outline" asChild size="xs">
                     <Link href="/home">Workspace</Link>
-                  </SecondaryButton>
-                ) : (
-                  <Button asChild tone="brand">
-                    <Link href="/auth?mode=signup">Get Started</Link>
                   </Button>
+                ) : (
+                    <Button asChild>
+                      <Link href="/auth?mode=signup">Get Started</Link>
+                    </Button>
                 )}
                 <button
                   onClick={() => setMobileMenuOpen((o) => !o)}
@@ -228,9 +227,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 </div>
               ) : (
                 <div className="px-5 py-4">
-                  <SecondaryButton asChild size="small" className="w-full">
+                  <Button design="outline" asChild size="xs" className="w-full">
                     <Link href="/auth?mode=signin">Sign In</Link>
-                  </SecondaryButton>
+                  </Button>
                 </div>
               )}
             </div>

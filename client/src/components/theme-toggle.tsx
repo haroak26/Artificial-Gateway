@@ -1,5 +1,5 @@
 import { Moon, Sun } from "lucide-react";
-import { IconButton } from "@/components/icon-button";
+import { IconButton } from "@/components/button";
 
 export function ThemeToggle() {
   return (

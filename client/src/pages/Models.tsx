@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { TextInput } from "@/components/text-input";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { Search, ArrowRight, BookOpen, Plug, ChevronDown } from "lucide-react";
 import {
   Dropdown,
@@ -106,7 +105,7 @@ export default function Models() {
             </div>
             <Dropdown>
               <DropdownTrigger asChild>
-                <SecondaryButton size="normal" className="shrink-0 gap-1.5">
+                <Button design="outline" size="sm" className="shrink-0 gap-1.5">
                   {selectedProvider ? (
                     <>
                       {providers.find(p => p.name === selectedProvider)?.logoUrl ? (
@@ -126,7 +125,7 @@ export default function Models() {
                     "All providers"
                   )}
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </SecondaryButton>
+                </Button>
               </DropdownTrigger>
               <DropdownContent align="start" className="w-48">
                 <DropdownItem
@@ -163,8 +162,9 @@ export default function Models() {
               <p className="mb-3 text-sm text-muted-foreground">
                 No models match your filters.
               </p>
-              <SecondaryButton
-                size="small"
+              <Button
+                design="outline"
+                size="xs"
                 className="h-7"
                 onClick={() => {
                   setSearch("");
@@ -172,7 +172,7 @@ export default function Models() {
                 }}
               >
                 Clear Filters
-              </SecondaryButton>
+              </Button>
             </Panel>
           ) : (
             <motion.div

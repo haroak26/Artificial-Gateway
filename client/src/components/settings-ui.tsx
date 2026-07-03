@@ -1,9 +1,7 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
-import { IconButton as BaseIconButton } from "@/components/icon-button";
+import { Button, IconButton as BaseIconButton } from "@/components/button";
 import { TextInput } from "@/components/text-input";
 
 export function SettingsSection({
@@ -100,7 +98,12 @@ export function SaveButton({
   showCheck?: boolean;
 }) {
   return (
-    <Button type="button" size="small" className={className} {...props}>
+    <Button
+      type="button"
+      size="xs"
+      className={cn("rounded-lg bg-foreground text-background hover:bg-foreground/90", className)}
+      {...props}
+    >
       {showCheck && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
       {children}
     </Button>
@@ -113,9 +116,9 @@ export function GhostButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <SecondaryButton type="button" size="small" className={className} {...props}>
+    <Button design="ghost" type="button" size="xs" className={className} {...props}>
       {children}
-    </SecondaryButton>
+    </Button>
   );
 }
 
@@ -125,7 +128,7 @@ export function IconButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <BaseIconButton aria-label={props["aria-label"] ?? "icon-button"} className={className} {...props}>
+    <BaseIconButton size="xs" aria-label={props["aria-label"] ?? "icon-button"} className={className} {...props}>
       {children}
     </BaseIconButton>
   );

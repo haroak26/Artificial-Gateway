@@ -22,7 +22,7 @@ export function toCodeSnippet(apiKey: string, baseUrl: string): string {
   return `// Artificial Gateway — Universal AI Gateway
 // Works with OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral, Qwen, and more.
 
-import { ArtificialGateway } from "artificial-gateway";
+import { ArtificialGateway } from "artificial-gateway-sdk";
 
 const client = new ArtificialGateway({
   apiKey: ${escapedKey},
@@ -76,4 +76,22 @@ const embedding = await client.embeddings.create({
 // ── List Models ──────────────────────────────────────────────────────────
 const models = await client.models.list();
 models.forEach(m => console.log(m.id));`;
+}
+
+export function toMinimalCodeSnippet(apiKey: string, baseUrl: string): string {
+  const escapedKey = JSON.stringify(apiKey);
+  const escapedUrl = JSON.stringify(baseUrl);
+  return `import { ArtificialGateway } from "artificial-gateway-sdk";
+
+const ag = new ArtificialGateway({ apiKey: ${escapedKey}, baseUrl: ${escapedUrl} });
+
+const reply = await ag.ask("mistral-small-latest", "Hello!");
+console.log(reply.choices[0].message.content);`;
+}
+
+export function toCurlSnippet(baseUrl: string, apiKey: string): string {
+  return `curl ${baseUrl}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer ${apiKey}" \\
+  -d '{ "model": "mistral-small-latest", "messages": [{"role": "user", "content": "Hello!"}] }'`;
 }

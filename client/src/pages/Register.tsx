@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Terminal, Code2 } from "lucide-react";
 import { Button } from "@/components/button";
 import { useAuth } from "@/hooks/use-auth";
 import { TextInput } from "@/components/text-input";
@@ -20,6 +20,7 @@ export default function Register() {
   const [workspaceName, setWorkspaceName] = useState("");
   const [createdKey, setCreatedKey] = useState("");
   const [copied, setCopied] = useState(false);
+  const [snippetTab, setSnippetTab] = useState<"sdk" | "curl">("sdk");
   const { register, user } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -60,6 +61,7 @@ export default function Register() {
       }
       const data = await res.json();
       setCreatedKey(data.apiKey);
+      try { sessionStorage.setItem("ag_fresh_key", data.apiKey); } catch {}
       setStep("apikey");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create workspace");
@@ -209,12 +211,77 @@ export default function Register() {
                   </button>
                 </div>
               </div>
+
+              <div className="rounded-xl border border-border overflow-hidden">
+                <div className="flex border-b border-border">
+                  <button
+                    type="button"
+                    onClick={() => setSnippetTab("sdk")}
+                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
+                      snippetTab === "sdk"
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    SDK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSnippetTab("curl")}
+                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
+                      snippetTab === "curl"
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Terminal className="h-3.5 w-3.5" />
+                    curl
+                  </button>
+                </div>
+                <div className="bg-muted/30 p-4">
+                  <pre className="overflow-x-auto text-xs leading-relaxed font-mono">
+                    {snippetTab === "sdk" ? (
+                      <code>{`import { ArtificialGateway } from "artificial-gateway-sdk";
+
+const ag = new ArtificialGateway({
+  apiKey: ${JSON.stringify(createdKey)},
+  baseUrl: ${JSON.stringify(window.location.origin)},
+});
+
+const reply = await ag.ask("mistral-small-latest", "Hello!");
+console.log(reply.choices[0]?.message?.content ?? "No reply");`}</code>
+                    ) : (
+                      <code>{`curl ${window.location.origin}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer ${createdKey}" \\
+  -d '{"model":"mistral-small-latest","messages":[{"role":"user","content":"Hello!"}]}'`}</code>
+                    )}
+                  </pre>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const code = snippetTab === "sdk"
+                        ? `import { ArtificialGateway } from "artificial-gateway-sdk";\n\nconst ag = new ArtificialGateway({\n  apiKey: ${JSON.stringify(createdKey)},\n  baseUrl: ${JSON.stringify(window.location.origin)},\n});\n\nconst reply = await ag.ask("mistral-small-latest", "Hello!");\nconsole.log(reply.choices[0]?.message?.content ?? "No reply");`
+                        : `curl ${window.location.origin}/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer ${createdKey}" \\\n  -d '{"model":"mistral-small-latest","messages":[{"role":"user","content":"Hello!"}]}'`;
+                      navigator.clipboard.writeText(code);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                    {copied ? "Copied!" : "Copy code"}
+                  </button>
+                </div>
+              </div>
+
               <Button
                 type="button"
                 className="w-full"
                 onClick={() => setLocation("/home")}
               >
-                Go to Home
+                Go to Dashboard
               </Button>
             </div>
           )}

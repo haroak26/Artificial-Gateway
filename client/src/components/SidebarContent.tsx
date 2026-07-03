@@ -20,6 +20,8 @@ import {
   AlertTriangle,
   GitCompareArrows,
   Globe,
+  MessageSquare,
+  BookOpen,
 } from "lucide-react";
 
 type TabItem = {
@@ -33,8 +35,10 @@ const sections: { label: string; items: TabItem[] }[] = [
     label: "Overview",
     items: [
       { href: "/home", label: "Home", icon: LayoutDashboard },
+      { href: "/playground", label: "Playground", icon: MessageSquare },
       { href: "/activity", label: "Activity", icon: Zap },
       { href: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+      { href: "/docs", label: "Docs", icon: BookOpen },
     ],
   },
   {

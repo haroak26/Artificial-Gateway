@@ -344,10 +344,18 @@ export class ArtificialGateway {
   apiKey: string;
   baseUrl: string;
 
-  constructor(config: { apiKey: string; baseUrl?: string }) {
-    if (!config.apiKey) throw new ArtificialGatewayError("API key is required", 0);
-    this.apiKey = config.apiKey;
-    this.baseUrl = (config.baseUrl || "https://app.artificialguy.com").replace(/\/+$/, "");
+  constructor(config: string, baseUrl?: string);
+  constructor(config: { apiKey: string; baseUrl?: string });
+  constructor(config: string | { apiKey: string; baseUrl?: string }, baseUrl?: string) {
+    if (typeof config === "string") {
+      if (!config) throw new ArtificialGatewayError("API key is required", 0);
+      this.apiKey = config;
+      this.baseUrl = (baseUrl || "https://app.artificialguy.com").replace(/\/+$/, "");
+    } else {
+      if (!config.apiKey) throw new ArtificialGatewayError("API key is required", 0);
+      this.apiKey = config.apiKey;
+      this.baseUrl = (config.baseUrl || "https://app.artificialguy.com").replace(/\/+$/, "");
+    }
   }
 
   private async request(path: string, options: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<Response> {
@@ -415,6 +423,16 @@ export class ArtificialGateway {
       return streamChunks(body as ReadableStream<Uint8Array>);
     }
     return res.json() as Promise<ChatCompletion>;
+  }
+
+  // ── Flat chat shorthand ──────────────────────────────────────────────────
+
+  async ask(model: string, content: string, params?: Partial<ChatCompletionParams>): Promise<ChatCompletion> {
+    return this.createChatCompletion({
+      model,
+      messages: [{ role: "user", content }],
+      ...params,
+    }) as Promise<ChatCompletion>;
   }
 
   // ── Images ───────────────────────────────────────────────────────────────

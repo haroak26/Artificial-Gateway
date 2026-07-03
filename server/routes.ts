@@ -1791,9 +1791,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (!access) return;
 
     const publicUrl = getPublicUrl(req);
-    const { toCodeSnippet } = await import("./gateway/sdk");
+    const { toCodeSnippet, toMinimalCodeSnippet, toCurlSnippet } = await import("./gateway/sdk");
     return res.json({
       snippet: toCodeSnippet("YOUR_API_KEY", publicUrl),
+      minimal: toMinimalCodeSnippet("YOUR_API_KEY", publicUrl),
+      curl: toCurlSnippet(publicUrl, "YOUR_API_KEY"),
       baseUrl: publicUrl,
       sdkVersion: "1.1.26",
       sdkDownloadUrl: `/api/sdk/download`,

@@ -33,7 +33,6 @@ import {
   Tag,
 } from "@/components/system";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 import {
   Select,
@@ -468,10 +467,10 @@ export default function Firewall() {
                         Define your own regex patterns for custom threat detection
                       </PanelDescription>
                     </div>
-                    <SecondaryButton size="small" onClick={() => setShowNewRule(true)}>
+                    <Button design="outline" size="xs" onClick={() => setShowNewRule(true)}>
                       <Plus className="h-3.5 w-3.5" />
                       Add Rule
-                    </SecondaryButton>
+                    </Button>
                   </div>
                 </PanelHeader>
 
@@ -542,13 +541,13 @@ export default function Firewall() {
                           </select>
                         </div>
                         <div className="ml-auto flex items-center gap-2">
-                          <SecondaryButton size="small" onClick={() => {
+                          <Button design="outline" size="xs" onClick={() => {
                             setShowNewRule(false);
                             setRuleError("");
                           }}>
                             Cancel
-                          </SecondaryButton>
-                          <Button tone="brand" size="small" onClick={addRule}>
+                          </Button>
+                            <Button size="xs" onClick={addRule}>
                             Save Rule
                           </Button>
                         </div>
@@ -629,10 +628,10 @@ export default function Firewall() {
                       <option value="violence">Violence</option>
                       <option value="legal">Legal</option>
                     </select>
-                    <SecondaryButton size="small" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
+                    <Button design="outline" size="xs" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
                       <Plus className="h-3.5 w-3.5" />
                       Add
-                    </SecondaryButton>
+                    </Button>
                   </div>
                   {blocklist.length === 0 ? (
                     <p className="py-4 text-center text-xs text-muted-foreground">
@@ -692,7 +691,7 @@ export default function Firewall() {
                       <p className="text-[11px] text-muted-foreground">
                         This will not send the prompt to any provider
                       </p>
-                      <Button tone="brand" size="small" onClick={runTest} disabled={!testPrompt.trim() || testLoading} isLoading={testLoading}>
+                      <Button size="xs" onClick={runTest} disabled={!testPrompt.trim() || testLoading} isLoading={testLoading}>
                         {testLoading ? (
                           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                         ) : (

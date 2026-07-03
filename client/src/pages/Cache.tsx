@@ -11,7 +11,7 @@ import {
   PanelBody,
   Stat,
 } from "@/components/system";
-import { SecondaryButton } from "@/components/secondary-button";
+import { Button } from "@/components/button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -52,10 +52,10 @@ export default function Cache() {
         subtitle="Response caching by semantic similarity — reduce costs and latency"
         width="full"
         actions={
-          <SecondaryButton size="small" onClick={() => clearCache.mutate(undefined)} disabled={clearCache.isPending || !stats?.totalEntries}>
+          <Button design="outline" size="xs" onClick={() => clearCache.mutate(undefined)} disabled={clearCache.isPending || !stats?.totalEntries}>
             <Trash2 className="h-3 w-3" />
             Clear All
-          </SecondaryButton>
+                </Button>
         }
       />
 
@@ -88,13 +88,13 @@ export default function Cache() {
             <PanelHeader>
               <PanelTitle>Entries by Model</PanelTitle>
               {entriesByModel.length > 0 && (
-                <SecondaryButton size="small" onClick={() => {
+                <Button design="outline" size="xs" onClick={() => {
                   const model = window.prompt("Model name to clear (leave empty for all):");
                   if (model !== null) clearCache.mutate(model || undefined);
                 }}>
                   <Trash2 className="h-3 w-3" />
                   Clear Model
-                </SecondaryButton>
+          </Button>
               )}
             </PanelHeader>
             {entriesByModel.length === 0 ? (

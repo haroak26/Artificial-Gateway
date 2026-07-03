@@ -18,7 +18,7 @@ export default function NotFound() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-8 flex items-center justify-center">
-          <Button onClick={() => setLocation("/home")} tone="brand">
+          <Button onClick={() => setLocation("/home")}>
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Home
           </Button>

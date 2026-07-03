@@ -4,6 +4,7 @@ import { SidebarContent } from "@/components/SidebarContent";
 import { StatusSidebarContent } from "@/components/StatusSidebarContent";
 import { SettingsSidebarContent } from "@/components/SettingsSidebarContent";
 import { AccountSidebarContent } from "@/components/AccountSidebarContent";
+import { WorkspaceSelector } from "@/components/WorkspaceSelector";
 import { Search } from "lucide-react";
 import { TextInput } from "@/components/text-input";
 
@@ -21,8 +22,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen w-full bg-background font-sans text-foreground">
       <aside className="w-[198px] min-w-[198px] border-r border-border bg-background flex flex-col sticky top-0 self-start h-screen">
-        <div className="h-14 flex items-center border-b border-border shrink-0 pl-[14px] pr-4">
-        </div>
+        <WorkspaceSelector />
         {location.startsWith("/settings") ? (
           <SettingsSidebarContent location={location} />
         ) : location.startsWith("/status") ? (

@@ -1,18 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Eye,
   EyeOff,
   Copy,
+  Check,
   Activity,
   DollarSign,
   Database,
   ArrowUpRight,
   BarChart3,
+  Code2,
+  Terminal,
+  X,
+  Sparkles,
+  MessageSquare,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import {
   PageHeader,
   Panel,
@@ -22,6 +27,7 @@ import {
   PanelBody,
   Tag,
 } from "@/components/system";
+import { useLocation } from "wouter";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -66,6 +72,11 @@ function StatCard({ icon, label, value, trend }: { icon: React.ReactNode; label:
 export default function Dashboard() {
   const { activeWorkspaceId, activeWorkspace } = useWorkspace();
   const [showKey, setShowKey] = useState(false);
+  const [snippetTab, setSnippetTab] = useState<"sdk" | "curl">("sdk");
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
+  const [dismissedGettingStarted, setDismissedGettingStarted] = useState(false);
+  const [, setLocation] = useLocation();
+  const freshKey = typeof window !== "undefined" ? sessionStorage.getItem("ag_fresh_key") : null;
 
   const { data: usage } = useQuery<any>({
     queryKey: [`/api/workspaces/${activeWorkspaceId}/usage`],
@@ -83,7 +94,21 @@ export default function Dashboard() {
   });
 
   const firstKey = keys[0];
-  const apiKeyDisplay = firstKey ? `${firstKey.keyPrefix}${"•".repeat(20)}` : null;
+  const hasFreshKey = !!freshKey;
+  const displayableKey = freshKey || firstKey?.keyPrefix || "";
+  const apiKeyDisplay = displayableKey ? `${firstKey?.keyPrefix ?? displayableKey.substring(0, 10)}${"•".repeat(20)}` : null;
+
+  useEffect(() => {
+    if (usage?.totalRequests && usage.totalRequests > 0) {
+      setDismissedGettingStarted(true);
+    }
+  }, [usage?.totalRequests]);
+
+  const showGettingStarted = !dismissedGettingStarted && usage?.totalRequests === 0 && displayableKey;
+
+  const snippetCode = snippetTab === "sdk"
+    ? `import { ArtificialGateway } from "artificial-gateway-sdk";\n\nconst ag = new ArtificialGateway({\n  apiKey: ${JSON.stringify(displayableKey)},\n  baseUrl: ${JSON.stringify(window.location.origin)},\n});\n\nconst reply = await ag.ask("mistral-small-latest", "Hello!");\nconsole.log(reply.choices[0]?.message?.content ?? "No reply");`
+    : `curl ${window.location.origin}/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer ${displayableKey}" \\\n  -d '{"model":"mistral-small-latest","messages":[{"role":"user","content":"Hello!"}]}'`;
 
   return (
     <div className="flex-1">
@@ -94,6 +119,78 @@ export default function Dashboard() {
       />
 
       <div className="px-6 md:px-10 pb-8 space-y-6">
+        {showGettingStarted && (
+          <div className="relative rounded-xl border border-border bg-gradient-to-br from-background to-muted/50 p-6">
+            <button
+              type="button"
+              onClick={() => setDismissedGettingStarted(true)}
+              className="absolute top-4 right-4 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex size-10 items-center justify-center rounded-lg bg-foreground text-background">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight">Your gateway is ready</h2>
+                <p className="text-sm text-muted-foreground">Make your first API call in 10 seconds</p>
+              </div>
+            </div>
+            <div className="rounded-lg border border-border overflow-hidden">
+              <div className="flex border-b border-border">
+                <button
+                  type="button"
+                  onClick={() => setSnippetTab("sdk")}
+                  className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors ${
+                    snippetTab === "sdk"
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Code2 className="h-3.5 w-3.5" />
+                  SDK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSnippetTab("curl")}
+                  className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors ${
+                    snippetTab === "curl"
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Terminal className="h-3.5 w-3.5" />
+                  curl
+                </button>
+              </div>
+              <div className="bg-muted/30 p-4">
+                <pre className="overflow-x-auto text-xs leading-relaxed font-mono whitespace-pre-wrap">
+                  {snippetCode}
+                </pre>
+                <div className="flex items-center gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(snippetCode);
+                      setCopiedSnippet(true);
+                      setTimeout(() => setCopiedSnippet(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {copiedSnippet ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                    {copiedSnippet ? "Copied!" : "Copy code"}
+                  </button>
+                  <Button design="outline" size="xs" className="gap-1" onClick={() => setLocation("/playground")}>
+                    <MessageSquare className="h-3 w-3" />
+                    Try in Playground
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={<Activity className="h-5 w-5" />}
@@ -136,7 +233,7 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2">
                   <div className="flex-1 overflow-hidden rounded-lg border border-border bg-muted/50">
                     <div className="overflow-hidden whitespace-nowrap text-ellipsis px-3 py-2.5 font-mono text-xs">
-                      {showKey ? firstKey.keyPrefix : apiKeyDisplay}
+                      {showKey ? displayableKey : apiKeyDisplay}
                     </div>
                   </div>
                   <button
@@ -151,28 +248,26 @@ export default function Dashboard() {
                     type="button"
                     className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                     title="Copy to clipboard"
-                    onClick={() => navigator.clipboard.writeText(firstKey.keyPrefix)}
+                    onClick={() => navigator.clipboard.writeText(displayableKey)}
                   >
                     <Copy className="h-4 w-4" />
                   </button>
-                  <SecondaryButton size="small" onClick={() => window.location.href = "/api-keys"}>
+                  <Button design="outline" size="xs" onClick={() => window.location.href = "/api-keys"}>
                     Manage
-                  </SecondaryButton>
+                  </Button>
                 </div>
               </PanelBody>
             </Panel>
           )}
-
-
         </div>
 
         <Panel>
           <PanelHeader className="flex items-center justify-between">
             <PanelTitle>Recent Requests</PanelTitle>
-            <SecondaryButton size="small" className="gap-1" onClick={() => window.location.href = "/logs"}>
+            <Button design="outline" size="xs" className="gap-1" onClick={() => window.location.href = "/logs"}>
               View All
               <ArrowUpRight className="h-3 w-3" />
-            </SecondaryButton>
+            </Button>
           </PanelHeader>
           {recentLogs.length === 0 ? (
             <PanelBody>

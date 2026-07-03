@@ -6,7 +6,7 @@ import { apiUrl } from "@/lib/utils";
 import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
 } from "@/components/system";
-import { SecondaryButton } from "@/components/secondary-button";
+import { Button } from "@/components/button";
 
 const severityColors: Record<string, string> = {
   critical: "bg-red-100 text-red-800 border-red-200",
@@ -63,10 +63,10 @@ export default function Anomalies() {
         subtitle="Detect unusual usage patterns and cost spikes"
         width="full"
         actions={
-          <SecondaryButton onClick={() => runNow.mutate()} isLoading={runNow.isPending}>
+          <Button design="outline" onClick={() => runNow.mutate()} isLoading={runNow.isPending}>
             <RefreshCw className="h-3.5 w-3.5" />
             {runNow.isPending ? "Scanning..." : "Run Check"}
-          </SecondaryButton>
+                    </Button>
         }
       />
       <Section size="tight">
@@ -101,10 +101,10 @@ export default function Anomalies() {
                         </div>
                       </div>
                     </div>
-                    <SecondaryButton size="small" onClick={() => acknowledgeAlert.mutate(alert.id)}>
+                    <Button design="outline" size="xs" onClick={() => acknowledgeAlert.mutate(alert.id)}>
                       <CheckCircle className="h-3 w-3" />
                       Acknowledge
-                    </SecondaryButton>
+          </Button>
                   </div>
                 ))}
               </div>

@@ -1,23 +1,14 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Mail, Crown, Copy, Check, Trash2, UserPlus, X, Clock } from "lucide-react";
+import { Mail, Crown, Copy, Trash2, UserPlus, X, Clock } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
 import { TextInput } from "@/components/text-input";
 import { Button } from "@/components/button";
 import { apiUrl } from "@/lib/utils";
-import {
-  Container,
-  Section,
-  PageHeader,
-  Panel,
-  PanelHeader,
-  PanelTitle,
-  PanelDescription,
-  PanelBody,
-  Tag,
-} from "@/components/system";
+import { SettingsPage } from "@/components/SettingsPage";
+import { Tag } from "@/components/system";
 import {
   Select,
   SelectContent,
@@ -154,173 +145,149 @@ export default function Team() {
   });
 
   return (
-    <div className="flex-1">
-      <PageHeader
-        title="Team"
-        subtitle="Manage workspace members and roles"
-        width="full"
-      />
+    <SettingsPage title="Team" subtitle="Manage workspace members and roles">
+      {isAdmin && (
+        <SettingsPage.Section title="Invite Member" description="Send an invite to join your workspace">
+          <SettingsPage.Row label="" stack>
+            <div className="flex flex-col gap-2.5 md:flex-row md:items-center w-full">
+              <TextInput
+                type="email"
+                placeholder="colleague@company.com"
+                className="flex-1"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+              />
+              <Select value={inviteRole} onValueChange={setInviteRole}>
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="member">Member</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                onClick={() => sendInvite.mutate()}
+                isLoading={sendInvite.isPending}
+                disabled={!inviteEmail}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                {sendInvite.isPending ? "Sending..." : "Send Invite"}
+              </Button>
+            </div>
+          </SettingsPage.Row>
+          {copiedLink && (
+            <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
+              <code className="flex-1 truncate text-xs text-muted-foreground">{copiedLink}</code>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(copiedLink);
+                  toast({ title: "Link copied" });
+                }}
+                className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </SettingsPage.Section>
+      )}
 
-      <Section size="tight">
-        <Container width="full" className="space-y-5">
-          {(isAdmin) && (
-            <Panel>
-              <PanelHeader>
-                <div>
-                  <PanelTitle>Invite Member</PanelTitle>
-                  <PanelDescription className="mt-0.5">
-                    Send an invite to join your workspace
-                  </PanelDescription>
+      {invitations.length > 0 && (
+        <SettingsPage.Section title={`Pending Invitations (${invitations.length})`}>
+          {invitations.map((inv) => {
+            const expiresIn = new Date(inv.expiresAt).getTime() - Date.now();
+            const expiresDays = Math.ceil(expiresIn / (1000 * 60 * 60 * 24));
+            return (
+              <div key={inv.id} className="flex items-center justify-between py-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex size-8 shrink-0 items-center justify-center bg-muted text-xs font-medium">
+                    {inv.email.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{inv.email}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Tag variant="solid">{inv.role}</Tag>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {expiresDays > 0 ? `${expiresDays}d remaining` : "Expiring soon"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </PanelHeader>
-              <PanelBody>
-                <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
-                  <TextInput
-                    type="email"
-                    placeholder="colleague@company.com"
-                    className="flex-1"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                  />
-                  <Select value={inviteRole} onValueChange={setInviteRole}>
-                    <SelectTrigger className="w-[130px]">
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => revokeInvite.mutate(inv.id)}
+                    className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </SettingsPage.Section>
+      )}
+
+      <SettingsPage.Section title={`Members (${members.length})`}>
+        {membersLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="w-5 h-5 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
+          </div>
+        ) : (
+          members.map((m) => (
+            <div key={m.id} className="flex items-center justify-between py-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex size-8 shrink-0 items-center justify-center bg-muted text-xs font-medium">
+                  {(m.displayName || m.username).charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium">{m.displayName || m.username}</p>
+                    {m.role === "owner" && <Crown className="h-3 w-3 text-yellow-500" />}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{m.email}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                {m.role === "owner" ? (
+                  <Tag variant="solid">owner</Tag>
+                ) : isOwner ? (
+                  <Select
+                    value={m.role}
+                    onValueChange={(role) => changeRole.mutate({ memberId: m.id, role })}
+                  >
+                    <SelectTrigger className="h-7 w-[100px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="member">Member</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="admin">admin</SelectItem>
+                      <SelectItem value="member">member</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button tone="brand" onClick={() => sendInvite.mutate()} isLoading={sendInvite.isPending} disabled={!inviteEmail}>
-                    <UserPlus className="h-3.5 w-3.5" />
-                    {sendInvite.isPending ? "Sending..." : "Send Invite"}
-                  </Button>
-                </div>
-                {copiedLink && (
-                  <div className="mt-3 flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
-                    <code className="flex-1 truncate text-xs text-muted-foreground">{copiedLink}</code>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(copiedLink);
-                        toast({ title: "Link copied" });
-                      }}
-                      className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                ) : (
+                  <Tag variant="solid">{m.role}</Tag>
                 )}
-              </PanelBody>
-            </Panel>
-          )}
-
-          {invitations.length > 0 && (
-            <Panel>
-              <PanelHeader>
-                <PanelTitle>Pending Invitations ({invitations.length})</PanelTitle>
-              </PanelHeader>
-              <div className="divide-y divide-border">
-                {invitations.map((inv) => {
-                  const expiresIn = new Date(inv.expiresAt).getTime() - Date.now();
-                  const expiresDays = Math.ceil(expiresIn / (1000 * 60 * 60 * 24));
-                  return (
-                    <div key={inv.id} className="flex items-center justify-between px-5 py-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-8 shrink-0 items-center justify-center bg-muted text-xs font-medium">
-                          {inv.email.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{inv.email}</p>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Tag variant="solid">{inv.role}</Tag>
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {expiresDays > 0 ? `${expiresDays}d remaining` : "Expiring soon"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => revokeInvite.mutate(inv.id)}
-                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                {isAdmin && m.role !== "owner" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Remove ${m.displayName || m.username} from this workspace?`)) {
+                        removeMember.mutate(m.id);
+                      }
+                    }}
+                    className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
-            </Panel>
-          )}
-
-          <Panel>
-            <PanelHeader>
-              <PanelTitle>Members ({members.length})</PanelTitle>
-            </PanelHeader>
-            {membersLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="w-5 h-5 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
-              </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {members.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between px-5 py-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex size-8 shrink-0 items-center justify-center bg-muted text-xs font-medium">
-                        {(m.displayName || m.username).charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium">{m.displayName || m.username}</p>
-                          {m.role === "owner" && <Crown className="h-3 w-3 text-yellow-500" />}
-                        </div>
-                        <p className="text-xs text-muted-foreground">{m.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {m.role === "owner" ? (
-                        <Tag variant="solid">owner</Tag>
-                      ) : isOwner ? (
-                        <Select
-                          value={m.role}
-                          onValueChange={(role) => changeRole.mutate({ memberId: m.id, role })}
-                        >
-                          <SelectTrigger className="h-7 w-[100px] text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="admin">admin</SelectItem>
-                            <SelectItem value="member">member</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Tag variant="solid">{m.role}</Tag>
-                      )}
-                      {isAdmin && m.role !== "owner" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`Remove ${m.displayName || m.username} from this workspace?`)) {
-                              removeMember.mutate(m.id);
-                            }
-                          }}
-                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Panel>
-        </Container>
-      </Section>
-    </div>
+            </div>
+          ))
+        )}
+      </SettingsPage.Section>
+    </SettingsPage>
   );
 }

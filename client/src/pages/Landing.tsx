@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 import { TextInput } from "@/components/text-input";
 import { Section } from "@/components/system/section";
 import { SectionHeading } from "@/components/system/section-heading";
@@ -110,12 +109,12 @@ export default function Home() {
               One unified API for every major LLM provider. Swap models by changing a single string — no SDK changes, no vendor lock-in.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" tone="brand">
+              <Button asChild size="md">
                 <Link href="/auth?mode=signup">Get Started<ArrowUpRight className="h-4 w-4" /></Link>
               </Button>
-              <SecondaryButton asChild>
+              <Button design="outline" asChild>
                 <Link href="/docs">Read the Docs</Link>
-              </SecondaryButton>
+              </Button>
             </div>
           </motion.div>
       </section>
@@ -163,9 +162,9 @@ export default function Home() {
             ))}
           </ul>
           <div className="mt-8">
-            <SecondaryButton asChild size="small">
+            <Button design="outline" asChild size="xs">
               <Link href="/docs">Read docs<ChevronRight className="h-3.5 w-3.5" /></Link>
-            </SecondaryButton>
+            </Button>
           </div>
         </div>
       </section>
@@ -294,7 +293,7 @@ export default function Home() {
             ))}
           </div>
           <div className="mt-8">
-            <Button asChild size="small" tone="brand">
+            <Button asChild size="xs">
               <Link href="/models">Browse all models<ArrowUpRight className="h-3.5 w-3.5" /></Link>
             </Button>
           </div>

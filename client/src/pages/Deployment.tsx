@@ -9,7 +9,6 @@ import {
 } from "@/components/system";
 import { TextInput } from "@/components/text-input";
 import { Button } from "@/components/button";
-import { SecondaryButton } from "@/components/secondary-button";
 
 const DEPLOY_COMMANDS = {
   docker: `docker run -d -p 5000:5000 \\
@@ -277,10 +276,10 @@ export default function Deployment() {
                           </div>
                         </div>
                       </div>
-                      <SecondaryButton size="small" onClick={() => testProvider.mutate(p.id)} isLoading={testProvider.isPending}>
+                      <Button design="outline" size="xs" onClick={() => testProvider.mutate(p.id)} isLoading={testProvider.isPending}>
                         <RefreshCw className="h-3 w-3" />
                         Test
-                      </SecondaryButton>
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -311,7 +310,7 @@ export default function Deployment() {
                       placeholder="https://gateway.mycompany.com"
                       className="flex-[2]"
                     />
-                    <Button tone="brand" onClick={() => registerInstance.mutate()} isLoading={registerInstance.isPending} disabled={!newInstanceName || !newInstanceUrl}>
+                    <Button onClick={() => registerInstance.mutate()} isLoading={registerInstance.isPending} disabled={!newInstanceName || !newInstanceUrl}>
                       <Plus className="h-3.5 w-3.5" />
                       Register
                     </Button>
