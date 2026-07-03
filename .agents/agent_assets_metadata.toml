@@ -1,8 +1,0 @@
-uploads = []
-outputs = []
-
-[[generated]]
-id = "vuEPlxOUXUt3U5QM-jZnD"
-uri = "file://client/src/assets/images/statfolio-logo.png"
-type = "image"
-title = "New Statfolio logo mark"
