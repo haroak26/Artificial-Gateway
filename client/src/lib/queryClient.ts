@@ -1,9 +1,7 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
-const apiBase = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
-
 function resolveUrl(path: string): string {
-  return apiBase ? `${apiBase}${path.startsWith("/") ? path : `/${path}`}` : path;
+  return path;
 }
 
 async function throwIfResNotOk(res: Response) {
