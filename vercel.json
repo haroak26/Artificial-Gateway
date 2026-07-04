@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "npm run build:client",
+  "buildCommand": "npx vite build",
   "outputDirectory": "dist/public",
   "installCommand": "npx --yes npm@10.9.2 ci --omit=optional",
   "rewrites": [
