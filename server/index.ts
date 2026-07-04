@@ -7,7 +7,9 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { setupAuth } from "./auth";
-import { pool } from "./db";
+import { pool, db } from "./db";
+import { lt } from "drizzle-orm";
+import { semanticCache } from "@shared/schema";
 
 const app = express();
 const httpServer = createServer(app);
@@ -128,13 +130,9 @@ app.use((req, res, next) => {
   const { startAnomalyDetectionScheduler } = await import("./jobs/anomaly-detection");
   startAnomalyDetectionScheduler();
 
-  const { db } = await import("./db");
-  const { semanticCache } = await import("@shared/schema");
-
   pool.query("CREATE EXTENSION IF NOT EXISTS vector").catch((err: Error) => {
     console.error("[startup] Failed to create vector extension (pgvector may not be installed):", err.message);
   });
-  const { lt } = await import("drizzle-orm");
   setInterval(async () => {
     try {
       await db.delete(semanticCache).where(lt(semanticCache.expiresAt, new Date()));
@@ -161,6 +159,14 @@ app.use((req, res, next) => {
   }
 
   const port = parseInt(process.env.PORT || "5000", 10);
+  httpServer.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`[startup] Port ${port} already in use`);
+    } else {
+      console.error("[startup] Server error:", err);
+    }
+    process.exit(1);
+  });
   httpServer.listen(
     {
       port,
@@ -171,4 +177,7 @@ app.use((req, res, next) => {
       log(`serving on port ${port}`);
     },
   );
-})();
+})().catch((err) => {
+  console.error("[startup] Fatal startup error:", err);
+  process.exit(1);
+});

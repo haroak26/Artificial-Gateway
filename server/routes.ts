@@ -162,6 +162,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ name: "Artificial Gateway API", status: "ok" });
   });
 
+  // Root healthcheck for deployment platforms
+  app.get("/", (_req, res) => {
+    res.json({ status: "ok" });
+  });
+
   // ── JWKS ─────────────────────────────────────────────────────────────────
   app.get("/.well-known/jwks.json", async (_req, res) => {
     const { getJwks } = await import("./auth/jwt");

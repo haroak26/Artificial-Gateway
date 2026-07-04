@@ -159,6 +159,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateUser(id: string, data: Partial<any>): Promise<User> {
     const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    if (!user) throw new Error(`User ${id} not found for update`);
     return user;
   }
 

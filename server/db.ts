@@ -11,7 +11,14 @@ if (!process.env.DATABASE_URL) {
 types.setTypeParser(1114, (val) => (val === null ? null : new Date(`${val}Z`)));
 types.setTypeParser(1184, (val) => (val === null ? null : new Date(val)));
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const ssl = process.env.DATABASE_URL?.includes("sslmode=") || process.env.NODE_ENV === "production"
+  ? { rejectUnauthorized: false }
+  : false;
+
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ...(ssl ? { ssl } : {}),
+});
 
 pool.on("connect", (client) => {
   client.query("SET TIME ZONE 'UTC'").catch(() => {});
