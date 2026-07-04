@@ -2,7 +2,7 @@
 
 Artificial Gateway exposes an OpenAI-compatible REST API. If you already use the OpenAI SDK, you only need to change the `baseURL`.
 
-**Base URL:** `https://app.artificialguy.com/v1` (cloud) or `http://localhost:5000/v1` (self-hosted)
+**Base URL:** `https://api.artificialgateway.com/v1` (cloud) or `http://localhost:5000/v1` (self-hosted)
 
 ## Authentication
 

@@ -8,7 +8,7 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/artificialguy/artificial-gateway.git
+git clone https://github.com/artificialgateway/artificial-gateway.git
 cd artificial-gateway
 
 # Install dependencies

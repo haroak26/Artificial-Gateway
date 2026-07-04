@@ -13,7 +13,7 @@ import { ArtificialGateway } from "artificial-gateway-sdk";
 
 const client = new ArtificialGateway({
   apiKey: "ag_your_key_here",
-  baseUrl?: "https://app.artificialguy.com", // optional, defaults to cloud
+  baseUrl?: "https://api.artificialgateway.com", // optional, defaults to cloud
 });
 ```
 
@@ -308,7 +308,7 @@ console.log(result.results[0].flagged);
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `apiKey` | `string` | required | Your `ag_...` API key |
-| `baseUrl` | `string` | `https://app.artificialguy.com` | Gateway deployment URL |
+| `baseUrl` | `string` | `https://api.artificialgateway.com` | Gateway deployment URL |
 
 ## Error Handling
 

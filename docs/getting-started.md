@@ -54,7 +54,7 @@ const client = new OpenAI({
 
 | Environment | Base URL |
 |---|---|
-| Cloud (app.artificialguy.com) | `https://app.artificialguy.com` |
+| Cloud (app.artificialgateway.com) | `https://app.artificialgateway.com` |
 | Self-hosted | `http://localhost:5000` (dev) or your domain |
 
 ## Streaming

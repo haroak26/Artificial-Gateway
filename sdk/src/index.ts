@@ -350,11 +350,11 @@ export class ArtificialGateway {
     if (typeof config === "string") {
       if (!config) throw new ArtificialGatewayError("API key is required", 0);
       this.apiKey = config;
-      this.baseUrl = (baseUrl || "https://app.artificialguy.com").replace(/\/+$/, "");
+      this.baseUrl = (baseUrl || "https://api.artificialgateway.com").replace(/\/+$/, "");
     } else {
       if (!config.apiKey) throw new ArtificialGatewayError("API key is required", 0);
       this.apiKey = config.apiKey;
-      this.baseUrl = (config.baseUrl || "https://app.artificialguy.com").replace(/\/+$/, "");
+      this.baseUrl = (config.baseUrl || "https://api.artificialgateway.com").replace(/\/+$/, "");
     }
   }
 

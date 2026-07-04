@@ -117,7 +117,7 @@ const nodeCode: Token[][] = [
   ],
   [
     { v: "  baseURL: " },
-    { t: "str", v: '"https://app.artificialguy.com/v1"' },
+    { t: "str", v: '"https://api.artificialgateway.com/v1"' },
     { v: "," },
   ],
   [
@@ -160,7 +160,7 @@ const pythonCode: Token[][] = [
     { v: "client = OpenAI(" },
   ],
   [
-    { v: '  base_url="https://app.artificialguy.com/v1"' },
+    { v: '  base_url="https://api.artificialgateway.com/v1"' },
     { v: "," },
   ],
   [
@@ -722,13 +722,13 @@ models.forEach(m => console.log(m.id, m.owned_by));`}
 {`// Node.js (openai npm package)
 import OpenAI from "openai";
 const client = new OpenAI({
-  baseURL: "https://app.artificialguy.com/v1",
+  baseURL: "https://api.artificialgateway.com/v1",
   apiKey: "ag_your_key_here",
 });
 
 // Python
 from openai import OpenAI
-client = OpenAI(base_url="https://app.artificialguy.com/v1", api_key="ag_your_key_here")`}
+client = OpenAI(base_url="https://api.artificialgateway.com/v1", api_key="ag_your_key_here")`}
               </pre>
             </PanelBody>
           </Panel>

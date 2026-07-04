@@ -18,7 +18,7 @@
     "README.md"
   ],
   "license": "MIT",
-  "author": "Artificial Gateway <support@artificialguy.com> (https://artificialguy.com)",
+  "author": "Artificial Gateway <support@artificialgateway.com> (https://artificialgateway.com)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/artificialguy/artificial-gateway.git"
@@ -26,7 +26,7 @@
   "bugs": {
     "url": "https://github.com/artificialguy/artificial-gateway/issues"
   },
-  "homepage": "https://artificialguy.com",
+  "homepage": "https://artificialgateway.com",
   "keywords": [
     "llm",
     "gateway",
