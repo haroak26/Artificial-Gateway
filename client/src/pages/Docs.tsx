@@ -10,6 +10,7 @@ import {
   PageHeader,
   type Token,
 } from "@/components/system";
+import { IconButton } from "@/components/button";
 
 const sidebar = [
   {
@@ -292,13 +293,14 @@ const responseCode: Token[][] = [
 
 function CopyButton() {
   return (
-    <button
+    <IconButton
       type="button"
-      className="text-muted-foreground transition-colors hover:text-foreground"
+      design="ghost"
       title="Copy"
+      aria-label="Copy"
     >
       <Copy className="h-3.5 w-3.5" />
-    </button>
+    </IconButton>
   );
 }
 

@@ -8,7 +8,7 @@ import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
 } from "@/components/system";
 import { TextInput } from "@/components/text-input";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 
 const DEPLOY_COMMANDS = {
   docker: `docker run -d -p 5000:5000 \\
@@ -143,16 +143,20 @@ export default function Deployment() {
         <Container width="full" className="space-y-5">
           <div className="flex gap-1.5 border-b border-border pb-1">
             {(["deploy", "byok", "instances"] as const).map((t) => (
-              <button
+              <Button
                 key={t}
+                design={tab === t ? "secondary" : "ghost"}
+                size="small"
                 type="button"
                 onClick={() => setTab(t)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-t-md transition-colors ${
-                  tab === t ? "bg-muted text-foreground border border-border border-b-background -mb-px" : "text-muted-foreground hover:text-foreground"
+                className={`h-auto py-1.5 rounded-t-md rounded-b-none ${
+                  tab === t
+                    ? "border border-border border-b-background -mb-px"
+                    : "border border-transparent"
                 }`}
               >
                 {t === "deploy" ? "Deploy" : t === "byok" ? "Provider Keys" : "Instances"}
-              </button>
+              </Button>
             ))}
             <div className="flex-1 flex items-center justify-end pr-1">
               {licenseInfo && (
@@ -177,13 +181,15 @@ export default function Deployment() {
                     <pre className="bg-muted rounded-md p-4 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
                       {DEPLOY_COMMANDS.docker}
                     </pre>
-                    <button
+                    <IconButton
+                      design="ghost"
                       type="button"
+                      aria-label="Copy docker command"
                       onClick={() => copyToClipboard(DEPLOY_COMMANDS.docker, "docker")}
-                      className="absolute top-2 right-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+                      className="absolute top-2 right-2 h-auto w-auto p-1.5 hover:bg-background"
                     >
                       {copied === "docker" ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                    </button>
+                    </IconButton>
                   </div>
                 </PanelBody>
               </Panel>
@@ -200,13 +206,15 @@ export default function Deployment() {
                     <pre className="bg-muted rounded-md p-4 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
                       {DEPLOY_COMMANDS.compose}
                     </pre>
-                    <button
+                    <IconButton
+                      design="ghost"
                       type="button"
+                      aria-label="Copy compose command"
                       onClick={() => copyToClipboard(DEPLOY_COMMANDS.compose, "compose")}
-                      className="absolute top-2 right-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+                      className="absolute top-2 right-2 h-auto w-auto p-1.5 hover:bg-background"
                     >
                       {copied === "compose" ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                    </button>
+                    </IconButton>
                   </div>
                 </PanelBody>
               </Panel>
@@ -230,13 +238,15 @@ export default function Deployment() {
                       </div>
                       <div className="shrink-0 text-right">
                         <code className="text-xs text-muted-foreground">{ev.default}</code>
-                        <button
+                        <IconButton
+                          design="ghost"
                           type="button"
+                          aria-label={`Copy ${ev.key}`}
                           onClick={() => copyToClipboard(ev.key, ev.key)}
-                          className="ml-2 text-muted-foreground hover:text-foreground"
+                          className="ml-2 h-auto w-auto p-0 hover:bg-transparent"
                         >
                           <Copy className="h-3 w-3 inline" />
-                        </button>
+                        </IconButton>
                       </div>
                     </div>
                   ))}
@@ -339,13 +349,15 @@ export default function Deployment() {
                             </span>
                           )}
                         </div>
-                        <button
+                        <IconButton
+                          design="ghost"
                           type="button"
+                          aria-label="Remove instance"
                           onClick={() => { if (confirm("Remove this instance?")) deleteInstance.mutate(inst.id); }}
-                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          className="size-7 hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </IconButton>
                       </div>
                     ))}
                   </div>

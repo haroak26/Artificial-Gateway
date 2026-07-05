@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plug, Plus, Trash2, ToggleLeft, ToggleRight, RefreshCw } from "lucide-react";
 import { TextInput } from "@/components/text-input";
+import { Button, IconButton } from "@/components/button";
 import { apiUrl } from "@/lib/utils";
 
 function ProviderLogo({ src, name, size = 20 }: { src?: string | null; name: string; size?: number }) {
@@ -96,13 +97,13 @@ export default function Providers() {
               Configure upstream LLM providers.
             </p>
           </div>
-          <button
+          <Button
             onClick={() => setShowForm(!showForm)}
-            className="inline-flex items-center gap-1.5 h-9 rounded-lg bg-brand text-brand-foreground px-4 text-[13px] font-medium hover:opacity-90 transition-opacity"
+            className="h-9 px-4 text-[13px] rounded-lg gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90 hover:opacity-90 [&>svg]:h-3.5 [&>svg]:w-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Provider
-          </button>
+          </Button>
         </div>
 
         {showForm && (
@@ -149,19 +150,22 @@ export default function Providers() {
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-4">
-              <button
+              <Button
+                design="outline"
+                size="small"
                 onClick={() => setShowForm(false)}
-                className="h-8 px-3 rounded-lg border text-[12px] hover:bg-muted transition-colors"
+                className="text-[12px] rounded-lg"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                size="small"
                 onClick={() => createProvider.mutate(form)}
                 disabled={!form.name || !form.baseUrl || !form.apiKey}
-                className="h-8 px-3 rounded-lg bg-brand text-brand-foreground text-[12px] font-medium disabled:opacity-50"
+                className="text-[12px] rounded-lg bg-brand text-brand-foreground hover:bg-brand/90"
               >
                 Save
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -192,37 +196,39 @@ export default function Providers() {
                       <code className="text-[12px] font-mono text-muted-foreground">{p.baseUrl}</code>
                     </td>
                     <td className="px-5 py-4 text-center">
-                      <button
+                      <IconButton
+                        design="ghost"
                         onClick={() => toggleProvider.mutate({ id: p.id, isEnabled: !p.isEnabled })}
-                        className="inline-flex"
+                        className="h-auto w-auto p-0 [&>svg]:h-5 [&>svg]:w-5 hover:bg-transparent"
                       >
                         {p.isEnabled ? (
                           <ToggleRight className="h-5 w-5 text-green-600" />
                         ) : (
                           <ToggleLeft className="h-5 w-5 text-muted-foreground" />
                         )}
-                      </button>
+                      </IconButton>
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
+                        <IconButton
+                          design="ghost"
                           onClick={() => fetchBrand.mutate(p.id)}
                           disabled={fetchBrand.isPending}
-                          className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
                           title="Fetch brand logo from Brandfetch"
                         >
                           <RefreshCw className={`h-3.5 w-3.5 ${fetchBrand.isPending ? "animate-spin" : ""}`} />
-                        </button>
-                        <button
+                        </IconButton>
+                        <IconButton
+                          design="ghost"
                           onClick={() => {
                             if (confirm("Delete this provider and all its models?")) {
                               deleteProvider.mutate(p.id);
                             }
                           }}
-                          className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                          className="hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </IconButton>
                       </div>
                     </td>
                   </tr>

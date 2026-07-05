@@ -11,7 +11,7 @@ import {
   PanelBody,
   Stat,
 } from "@/components/system";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -133,15 +133,17 @@ export default function Cache() {
                             </div>
                           </td>
                           <td className="px-5 py-3">
-                            <button
+                            <IconButton
+                              design="ghost"
                               type="button"
+                              aria-label="Clear cache for this model"
+                              title="Clear cache for this model"
                               onClick={() => clearCache.mutate(m.model)}
                               disabled={clearCache.isPending}
-                              className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
-                              title="Clear cache for this model"
+                              className="disabled:opacity-40"
                             >
                               <Trash2 className="h-3 w-3" />
-                            </button>
+                            </IconButton>
                           </td>
                         </tr>
                       );

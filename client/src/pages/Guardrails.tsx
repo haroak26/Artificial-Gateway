@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import { apiUrl } from "@/lib/utils";
 import { SettingsPage } from "@/components/SettingsPage";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
+import { TextInput } from "@/components/text-input";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 
 import {
@@ -403,12 +404,13 @@ export default function Guardrails() {
           <SettingsPage.Section title="Keyword Blocklist" description="Terms and topics to block or flag across all detection types">
             <SettingsPage.Row label="" stack>
               <div className="flex items-center gap-2 w-full">
-                <input
+                <TextInput
                   type="text"
                   value={newTerm}
                   onChange={(e) => setNewTerm(e.target.value)}
                   placeholder="Term to block..."
-                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs"
+                  size="small"
+                  className="flex-1"
                   onKeyDown={(e) => e.key === "Enter" && addBlocklistTerm()}
                 />
                 <select
@@ -440,13 +442,15 @@ export default function Guardrails() {
                         {entry.category}
                       </span>
                     </div>
-                    <button
+                    <IconButton
+                      design="ghost"
                       type="button"
+                      aria-label="Remove term"
                       onClick={() => removeBlocklistTerm(entry.id)}
-                      className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      className="hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                   </div>
                 ))}
               </div>

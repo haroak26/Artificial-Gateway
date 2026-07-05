@@ -13,6 +13,7 @@ import {
   Stat,
   Tag,
 } from "@/components/system";
+import { Button } from "@/components/button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -42,18 +43,16 @@ export default function Usage() {
         actions={
           <div className="flex items-center gap-1">
             {(["7d", "30d", "90d"] as const).map((p) => (
-              <button
+              <Button
                 key={p}
                 type="button"
+                design={period === p ? "normal" : "outline"}
+                size="small"
                 onClick={() => setPeriod(p)}
-                className={`h-7 px-2.5 text-xs font-medium rounded-md border transition-colors ${
-                  period === p
-                    ? "bg-foreground text-background border-foreground"
-                    : "bg-background text-muted-foreground hover:text-foreground border-border"
-                }`}
+                className="h-7 px-2.5"
               >
                 {p}
-              </button>
+              </Button>
             ))}
           </div>
         }

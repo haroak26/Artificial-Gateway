@@ -1,4 +1,5 @@
 import { Building2, ChevronDown } from "lucide-react";
+import { Button } from "@/components/button";
 import {
   Dropdown,
   DropdownTrigger,
@@ -15,16 +16,18 @@ export function WorkspaceSelector() {
   return (
     <Dropdown>
       <DropdownTrigger asChild>
-        <button
+        <Button
+          design="ghost"
+          size="regular"
           type="button"
-          className="flex items-center gap-2 h-14 w-full border-b border-border px-[14px] hover:bg-muted/30 transition-colors cursor-pointer outline-none"
+          className="flex h-14 w-full items-center justify-start gap-2 border-b border-border rounded-none px-[14px] hover:bg-muted/30 cursor-pointer outline-none [&>svg]:h-4 [&>svg]:w-4"
         >
           <Building2 size={16} className="shrink-0 text-muted-foreground" />
           <span className="text-sm font-medium truncate flex-1 text-left leading-snug">
             {activeWorkspace?.name || "Select workspace"}
           </span>
           <ChevronDown size={14} className="shrink-0 text-muted-foreground/60" />
-        </button>
+        </Button>
       </DropdownTrigger>
       <DropdownContent align="start" sideOffset={0} className="w-[196px] min-w-0 ml-px rounded-none border-t-0">
         {workspaces.map((w) => (

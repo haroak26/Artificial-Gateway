@@ -32,7 +32,8 @@ import {
   PanelBody,
   Tag,
 } from "@/components/system";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
+import { TextInput } from "@/components/text-input";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 import {
   Select,
@@ -483,24 +484,25 @@ export default function Firewall() {
                           <label className="block text-xs font-medium text-foreground mb-1">
                             Rule Name
                           </label>
-                          <input
+                          <TextInput
                             type="text"
+                            size="small"
                             value={newRuleName}
                             onChange={(e) => setNewRuleName(e.target.value)}
                             placeholder="e.g., Slack token pattern"
-                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs"
                           />
                         </div>
                         <div>
                           <label className="block text-xs font-medium text-foreground mb-1">
                             Regex Pattern
                           </label>
-                          <input
+                          <TextInput
                             type="text"
+                            size="small"
                             value={newRulePattern}
                             onChange={(e) => setNewRulePattern(e.target.value)}
                             placeholder="e.g., xox[baprs]-[A-Za-z0-9]{10,}"
-                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs font-mono"
+                            className="font-mono"
                           />
                         </div>
                       </div>
@@ -585,13 +587,15 @@ export default function Firewall() {
                               {rule.pattern}
                             </code>
                           </div>
-                          <button
+                          <IconButton
+                            design="ghost"
                             type="button"
+                            aria-label="Remove rule"
                             onClick={() => removeRule(rule.id)}
-                            className="ml-2 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            className="ml-2 size-7 hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </div>
                       ))}
                     </div>
@@ -609,12 +613,13 @@ export default function Firewall() {
                 </PanelHeader>
                 <PanelBody>
                   <div className="flex items-center gap-2 mb-4">
-                    <input
+                    <TextInput
                       type="text"
+                      size="small"
                       value={newTerm}
                       onChange={(e) => setNewTerm(e.target.value)}
                       placeholder="Term to block..."
-                      className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs"
+                      className="flex-1"
                       onKeyDown={(e) => e.key === "Enter" && addBlocklistTerm()}
                     />
                     <select
@@ -650,13 +655,15 @@ export default function Firewall() {
                               {entry.category}
                             </span>
                           </div>
-                          <button
+                          <IconButton
+                            design="ghost"
                             type="button"
+                            aria-label="Remove term"
                             onClick={() => removeBlocklistTerm(entry.id)}
-                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            className="size-7 hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </div>
                       ))}
                     </div>
@@ -854,14 +861,14 @@ export default function Firewall() {
                           <label className="block text-xs text-muted-foreground mb-1">
                             Judge model (leave empty for auto-select)
                           </label>
-                          <input
+                          <TextInput
                             type="text"
+                            size="small"
                             value={cfg.llmJudgeModel ?? ""}
                             onChange={(e) =>
                               toggleAdvanced("llmJudgeModel", e.target.value)
                             }
                             placeholder="e.g., gpt-4o-mini"
-                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs"
                           />
                         </div>
                         <div>
@@ -959,13 +966,15 @@ export default function Firewall() {
                         <option value="code_leak">Code Leak</option>
                         <option value="topic_policy">Topic Policy</option>
                       </select>
-                      <button
+                      <IconButton
+                        design="ghost"
                         type="button"
+                        aria-label="Refresh audit log"
                         onClick={() => refetchAudit()}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted"
+                        className="size-7"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                      </button>
+                      </IconButton>
                     </div>
                   </div>
                 </PanelHeader>

@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { ReactNode, useState, useEffect } from "react";
 import { LogOut, Menu, X } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Dropdown,
@@ -59,15 +59,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <nav className="hidden items-center gap-0.5 md:flex">
                 <Dropdown>
                   <DropdownTrigger asChild>
-                    <button
-                      className={`rounded-md px-3 py-1 text-sm transition-colors ${
+                    <Button
+                      design="ghost"
+                      size="small"
+                      type="button"
+                      className={`h-auto px-3 py-1 text-sm font-medium rounded-md hover:bg-transparent ${
                         location.startsWith("/data/")
                           ? "text-foreground"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Data
-                    </button>
+                    </Button>
                   </DropdownTrigger>
                   <DropdownContent align="start" className="w-48">
                     <DropdownItem
@@ -120,13 +123,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     <Button design="outline" asChild size="xs">
                       <Link href="/home">Open workspace</Link>
                     </Button>
-                    <button
+                    <IconButton
+                      design="ghost"
+                      size="small"
                       onClick={logout}
-                      className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                       title="Sign out"
+                      aria-label="Sign out"
+                      className="hover:bg-transparent [&>svg]:h-4 [&>svg]:w-4 text-muted-foreground hover:text-foreground"
                     >
                       <LogOut className="h-4 w-4" />
-                    </button>
+                    </IconButton>
                   </>
                 ) : (
                   <>
@@ -150,13 +156,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
                       <Link href="/auth?mode=signup">Get Started</Link>
                     </Button>
                 )}
-                <button
+                <IconButton
+                  design="ghost"
+                  size="small"
                   onClick={() => setMobileMenuOpen((o) => !o)}
-                  className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                   aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                  className="hover:bg-transparent [&>svg]:h-5 [&>svg]:w-5 text-muted-foreground hover:text-foreground"
                 >
                   {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-                </button>
+                </IconButton>
               </div>
             </div>
           </div>
@@ -217,13 +225,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
               {user ? (
                 <div className="flex flex-col gap-3 px-5 py-4">
                   <span className="text-sm text-muted-foreground">{user.name}</span>
-                  <button
+                  <Button
+                    design="ghost"
+                    size="small"
+                    type="button"
                     onClick={() => { logout(); setMobileMenuOpen(false); }}
-                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="h-auto px-0 font-normal text-sm justify-start text-muted-foreground hover:text-foreground hover:bg-transparent [&>svg]:h-4 [&>svg]:w-4"
                   >
                     <LogOut className="h-4 w-4" />
                     Sign out
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="px-5 py-4">

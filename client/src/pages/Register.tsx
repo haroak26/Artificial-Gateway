@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowUpRight, Check, Copy, Terminal, Code2 } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { useAuth } from "@/hooks/use-auth";
 import { TextInput } from "@/components/text-input";
 import { apiUrl } from "@/lib/utils";
@@ -202,42 +202,41 @@ export default function Register() {
               <div className="rounded-xl border border-border bg-background p-4">
                 <div className="flex items-center gap-2">
                   <code className="flex-1 font-mono text-xs break-all">{createdKey}</code>
-                  <button
+                  <IconButton
+                    design="outline"
+                    size="small"
                     type="button"
+                    aria-label="Copy API key"
                     onClick={() => copyToClipboard(createdKey)}
-                    className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="size-9"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                  </button>
+                  </IconButton>
                 </div>
               </div>
 
               <div className="rounded-xl border border-border overflow-hidden">
                 <div className="flex border-b border-border">
-                  <button
+                  <Button
+                    design={snippetTab === "sdk" ? "normal" : "ghost"}
+                    size="small"
                     type="button"
                     onClick={() => setSnippetTab("sdk")}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
-                      snippetTab === "sdk"
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    className="h-auto px-4 py-2.5 gap-1.5"
                   >
                     <Code2 className="h-3.5 w-3.5" />
                     SDK
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    design={snippetTab === "curl" ? "normal" : "ghost"}
+                    size="small"
                     type="button"
                     onClick={() => setSnippetTab("curl")}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
-                      snippetTab === "curl"
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    className="h-auto px-4 py-2.5 gap-1.5"
                   >
                     <Terminal className="h-3.5 w-3.5" />
                     curl
-                  </button>
+                  </Button>
                 </div>
                 <div className="bg-muted/30 p-4">
                   <pre className="overflow-x-auto text-xs leading-relaxed font-mono">
@@ -258,7 +257,9 @@ console.log(reply.choices[0]?.message?.content ?? "No reply");`}</code>
   -d '{"model":"mistral-small-latest","messages":[{"role":"user","content":"Hello!"}]}'`}</code>
                     )}
                   </pre>
-                  <button
+                  <Button
+                    design="outline"
+                    size="small"
                     type="button"
                     onClick={() => {
                       const code = snippetTab === "sdk"
@@ -268,11 +269,11 @@ console.log(reply.choices[0]?.message?.content ?? "No reply");`}</code>
                       setCopied(true);
                       setTimeout(() => setCopied(false), 2000);
                     }}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="mt-3 h-auto gap-1.5 px-3 py-1.5 text-[11px] text-muted-foreground"
                   >
                     {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
                     {copied ? "Copied!" : "Copy code"}
-                  </button>
+                  </Button>
                 </div>
               </div>
 

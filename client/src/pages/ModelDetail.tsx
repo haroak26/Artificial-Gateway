@@ -12,7 +12,7 @@ import {
   Zap,
   BarChart3,
 } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { cn } from "@/lib/utils";
 import { useConfig } from "@/hooks/use-config";
 import {
@@ -179,13 +179,14 @@ export default function ModelDetail() {
                   title="cURL"
                   icon={<Terminal className="h-3.5 w-3.5" />}
                   action={
-                    <button
-                      className="text-muted-foreground transition-colors hover:text-foreground"
-                      title="Copy"
+                    <IconButton
+                      design="ghost"
                       type="button"
+                      title="Copy"
+                      aria-label="Copy"
                     >
                       <Copy className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                   }
                   code={curlCode}
                 />

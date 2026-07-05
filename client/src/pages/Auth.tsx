@@ -71,13 +71,15 @@ export default function Auth() {
           )}
 
           <div className="text-center pt-2">
-            <button
+            <Button
               type="button"
+              design="ghost"
+              size="small"
               onClick={() => setLocation(isSignInMode ? "/auth?mode=signup" : "/auth?mode=signin")}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="h-auto px-0 font-normal text-sm text-muted-foreground hover:text-foreground"
             >
               {isSignInMode ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

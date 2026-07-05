@@ -4,7 +4,7 @@ import { useWorkspace } from "@/contexts/workspace-context";
 import { useLocation } from "wouter";
 import { ArrowLeft, Plus, Trash2, Check, Copy, Users } from "lucide-react";
 import { TextInput } from "@/components/text-input";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { apiUrl } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -228,13 +228,14 @@ export default function CreateApiKey() {
         subtitle="Configure a new credential with granular controls"
         width="full"
         back={
-          <button
+          <IconButton
             type="button"
+            design="ghost"
             onClick={() => setLocation("/api-keys")}
-            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="[&>svg]:h-4 [&>svg]:w-4"
           >
             <ArrowLeft className="h-4 w-4" />
-          </button>
+          </IconButton>
         }
       />
 
@@ -294,32 +295,28 @@ export default function CreateApiKey() {
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-foreground">Allowed Providers</label>
                 <div className="flex flex-wrap gap-1.5">
-                  <button
+                  <Button
                     type="button"
+                    design={selectedProviderIds.length === enabledProviders.length ? "normal" : "outline"}
+                    size="small"
                     onClick={() => setSelectedProviderIds(
                       selectedProviderIds.length === enabledProviders.length ? [] : enabledProviders.map((p) => p.id)
                     )}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                      selectedProviderIds.length === enabledProviders.length
-                        ? "bg-foreground text-background"
-                        : "bg-muted text-muted-foreground hover:text-foreground"
-                    }`}
+                    className="h-auto px-2 py-0.5 text-[11px] rounded"
                   >
                     All
-                  </button>
+                  </Button>
                   {enabledProviders.map((p) => (
-                    <button
+                    <Button
                       key={p.id}
                       type="button"
+                      design={selectedProviderIds.includes(p.id) ? "normal" : "outline"}
+                      size="small"
                       onClick={() => toggleProvider(p.id)}
-                      className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                        selectedProviderIds.includes(p.id)
-                          ? "bg-foreground text-background"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
+                      className="h-auto px-2 py-0.5 text-[11px] rounded"
                     >
                       {p.displayName}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -330,8 +327,10 @@ export default function CreateApiKey() {
                     <div key={group.provider.id} className="w-full">
                       <p className="mb-1 text-[11px] font-medium text-muted-foreground">{group.provider.displayName}</p>
                       <div className="flex flex-wrap gap-1.5">
-                        <button
+                        <Button
                           type="button"
+                          design={group.models.every((m) => selectedModelIds.includes(m.id)) ? "normal" : "outline"}
+                          size="small"
                           onClick={() => {
                             const allGroupModelIds = group.models.map((m) => m.id);
                             const allSelected = allGroupModelIds.every((id) => selectedModelIds.includes(id));
@@ -341,27 +340,21 @@ export default function CreateApiKey() {
                                 : [...prev, ...allGroupModelIds.filter((id) => !prev.includes(id))]
                             );
                           }}
-                          className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                            group.models.every((m) => selectedModelIds.includes(m.id))
-                              ? "bg-foreground text-background"
-                              : "bg-muted text-muted-foreground hover:text-foreground"
-                          }`}
+                          className="h-auto px-2 py-0.5 text-[11px] rounded"
                         >
                           All {group.provider.displayName}
-                        </button>
+                        </Button>
                         {group.models.map((md) => (
-                          <button
+                          <Button
                             key={md.id}
                             type="button"
+                            design={selectedModelIds.includes(md.id) ? "normal" : "outline"}
+                            size="small"
                             onClick={() => toggleModel(md.id)}
-                            className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                              selectedModelIds.includes(md.id)
-                                ? "bg-foreground text-background"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
+                            className="h-auto px-2 py-0.5 text-[11px] rounded"
                           >
                             {md.displayName}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -412,24 +405,24 @@ export default function CreateApiKey() {
                 <div className="rounded-md border border-border divide-y divide-border">
                   <div className="flex items-center gap-3 px-3 py-2">
                     <span className="text-xs font-medium text-foreground">Budget Mode:</span>
-                    <button
+                    <Button
                       type="button"
+                      design={budgetMode === "allocated" ? "normal" : "outline"}
+                      size="small"
                       onClick={() => setBudgetMode("allocated")}
-                      className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        budgetMode === "allocated" ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
+                      className="h-auto px-2.5 py-1 text-[11px] rounded"
                     >
                       Allocated (per member)
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      design={budgetMode === "pool" ? "normal" : "outline"}
+                      size="small"
                       onClick={() => setBudgetMode("pool")}
-                      className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        budgetMode === "pool" ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
+                      className="h-auto px-2.5 py-1 text-[11px] rounded"
                     >
                       Shared Pool
-                    </button>
+                    </Button>
                   </div>
                   {budgetMode === "allocated" && hardCap && (
                     <div className="px-3 py-2">
@@ -465,15 +458,17 @@ export default function CreateApiKey() {
               {availableMembers.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {availableMembers.map((m) => (
-                    <button
+                    <Button
                       key={m.id}
                       type="button"
+                      design="outline"
+                      size="small"
                       onClick={() => addMember(m)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                      className="h-auto px-3 py-1.5 text-xs gap-1.5 [&>svg]:h-3 [&>svg]:w-3"
                     >
                       <Plus className="h-3 w-3" />
                       {m.displayName || m.username}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -497,13 +492,14 @@ export default function CreateApiKey() {
                             <p className="text-sm font-medium">{mc.username}</p>
                             <p className="text-xs text-muted-foreground">{mc.email}</p>
                           </div>
-                          <button
+                          <IconButton
                             type="button"
+                            design="ghost"
                             onClick={() => removeMember(mc.userId)}
-                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            className="size-7 hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <div>
@@ -534,27 +530,25 @@ export default function CreateApiKey() {
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Allowed Providers</label>
                           <div className="flex flex-wrap gap-1.5">
-                            {enabledProviders.map((p) => (
-                              <button
-                                key={p.id}
-                                type="button"
-                                onClick={() => {
-                                  const current = mc.allowedProviderIds;
-                                  updateMember(
-                                    mc.userId,
-                                    "allowedProviderIds",
-                                    current.includes(p.id) ? current.filter((id) => id !== p.id) : [...current, p.id]
-                                  );
-                                }}
-                                className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                                  mc.allowedProviderIds.includes(p.id)
-                                    ? "bg-foreground text-background"
-                                    : "bg-muted text-muted-foreground hover:text-foreground"
-                                }`}
-                              >
-                                {p.displayName}
-                              </button>
-                            ))}
+                              {enabledProviders.map((p) => (
+                                <Button
+                                  key={p.id}
+                                  type="button"
+                                  design={mc.allowedProviderIds.includes(p.id) ? "normal" : "outline"}
+                                  size="small"
+                                  onClick={() => {
+                                    const current = mc.allowedProviderIds;
+                                    updateMember(
+                                      mc.userId,
+                                      "allowedProviderIds",
+                                      current.includes(p.id) ? current.filter((id) => id !== p.id) : [...current, p.id]
+                                    );
+                                  }}
+                                  className="h-auto px-2 py-0.5 text-[11px] rounded"
+                                >
+                                  {p.displayName}
+                                </Button>
+                              ))}
                           </div>
                         </div>
                         <div>
@@ -564,9 +558,11 @@ export default function CreateApiKey() {
                               <div key={group.provider.id} className="w-full">
                                 <div className="flex flex-wrap gap-1.5">
                                   {group.models.map((md) => (
-                                    <button
+                                    <Button
                                       key={md.id}
                                       type="button"
+                                      design={mc.allowedModelIds.includes(md.id) ? "normal" : "outline"}
+                                      size="small"
                                       onClick={() => {
                                         const current = mc.allowedModelIds;
                                         updateMember(
@@ -575,14 +571,10 @@ export default function CreateApiKey() {
                                           current.includes(md.id) ? current.filter((id) => id !== md.id) : [...current, md.id]
                                         );
                                       }}
-                                      className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                                        mc.allowedModelIds.includes(md.id)
-                                          ? "bg-foreground text-background"
-                                          : "bg-muted text-muted-foreground hover:text-foreground"
-                                      }`}
+                                      className="h-auto px-2 py-0.5 text-[11px] rounded"
                                     >
                                       {md.displayName}
-                                    </button>
+                                    </Button>
                                   ))}
                                 </div>
                               </div>
@@ -637,18 +629,16 @@ export default function CreateApiKey() {
                 <label className="mb-1.5 block text-xs font-medium text-foreground">Allowed Days</label>
                 <div className="flex flex-wrap gap-1.5">
                   {dayLabels.map((label, i) => (
-                    <button
+                    <Button
                       key={label}
                       type="button"
+                      design={timeWindowDays & dayBits[i] ? "normal" : "outline"}
+                      size="small"
                       onClick={() => toggleDay(dayBits[i])}
-                      className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        timeWindowDays & dayBits[i]
-                          ? "bg-foreground text-background"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
+                      className="h-auto px-2.5 py-1 text-[11px] rounded"
                     >
                       {label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

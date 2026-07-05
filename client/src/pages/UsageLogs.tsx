@@ -12,6 +12,7 @@ import {
   PanelBody,
   Stat,
 } from "@/components/system";
+import { Button } from "@/components/button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -37,18 +38,16 @@ export default function UsageLogs() {
         actions={
           <div className="flex items-center gap-1">
             {([7, 30, 90] as const).map((d) => (
-              <button
+              <Button
                 key={d}
                 type="button"
+                design={days === d ? "normal" : "outline"}
+                size="small"
                 onClick={() => setDays(d)}
-                className={`h-7 px-2.5 text-xs font-medium rounded-md border transition-colors ${
-                  days === d
-                    ? "bg-foreground text-background border-foreground"
-                    : "bg-background text-muted-foreground hover:text-foreground border-border"
-                }`}
+                className="h-7 px-2.5"
               >
                 {d}d
-              </button>
+              </Button>
             ))}
           </div>
         }

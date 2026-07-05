@@ -4,7 +4,7 @@ import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2 } from "lucide-react";
 import { TextInput } from "@/components/text-input";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { apiUrl } from "@/lib/utils";
 import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
@@ -161,13 +161,15 @@ export default function SLA() {
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">Fallback: {p.fallback}</p>
                     </div>
-                    <button
+                    <IconButton
+                      design="ghost"
                       type="button"
+                      aria-label="Delete policy"
                       onClick={() => { if (confirm("Delete this policy?")) deletePolicy.mutate(p.id); }}
-                      className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      className="hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                   </div>
                 ))}
               </div>

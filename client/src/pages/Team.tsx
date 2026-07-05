@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
 import { TextInput } from "@/components/text-input";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { apiUrl } from "@/lib/utils";
 import { SettingsPage } from "@/components/SettingsPage";
 import { Tag } from "@/components/system";
@@ -179,16 +179,17 @@ export default function Team() {
           {copiedLink && (
             <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
               <code className="flex-1 truncate text-xs text-muted-foreground">{copiedLink}</code>
-              <button
+              <IconButton
                 type="button"
+                design="ghost"
                 onClick={() => {
                   navigator.clipboard.writeText(copiedLink);
                   toast({ title: "Link copied" });
                 }}
-                className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                className="hover:bg-transparent"
               >
                 <Copy className="h-3.5 w-3.5" />
-              </button>
+              </IconButton>
             </div>
           )}
         </SettingsPage.Section>
@@ -217,13 +218,14 @@ export default function Team() {
                   </div>
                 </div>
                 {isAdmin && (
-                  <button
+                  <IconButton
                     type="button"
+                    design="ghost"
                     onClick={() => revokeInvite.mutate(inv.id)}
-                    className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    className="size-7 hover:bg-destructive/10 hover:text-destructive"
                   >
                     <X className="h-3.5 w-3.5" />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             );
@@ -271,17 +273,18 @@ export default function Team() {
                   <Tag variant="solid">{m.role}</Tag>
                 )}
                 {isAdmin && m.role !== "owner" && (
-                  <button
+                  <IconButton
                     type="button"
+                    design="ghost"
                     onClick={() => {
                       if (window.confirm(`Remove ${m.displayName || m.username} from this workspace?`)) {
                         removeMember.mutate(m.id);
                       }
                     }}
-                    className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    className="size-7 hover:bg-destructive/10 hover:text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             </div>

@@ -8,7 +8,7 @@ import {
   ChevronDown, ChevronRight, Users,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import { apiUrl } from "@/lib/utils";
 import { SettingsPage } from "@/components/SettingsPage";
 import { Tag } from "@/components/system";
@@ -252,14 +252,15 @@ export default function ApiKeys() {
               <code className="flex-1 border border-border bg-background px-3 py-2 font-mono text-xs break-all" data-testid="text-new-api-key">
                 {showNewKey}
               </code>
-              <button
+              <IconButton
                 type="button"
+                design="outline"
                 data-testid="button-copy-new-key"
                 onClick={() => copyToClipboard(showNewKey)}
-                className="flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="size-9"
               >
                 <Copy className="h-3.5 w-3.5" />
-              </button>
+              </IconButton>
             </div>
           </SettingsPage.Row>
         </SettingsPage.Section>
@@ -271,15 +272,16 @@ export default function ApiKeys() {
             const expanded = expandedGroups.has(group.groupId);
             return (
               <div key={group.groupId}>
-                <button
+                <Button
                   type="button"
+                  design="ghost"
                   onClick={() => {
                     const next = new Set(expandedGroups);
                     if (expanded) next.delete(group.groupId);
                     else next.add(group.groupId);
                     setExpandedGroups(next);
                   }}
-                  className="flex w-full items-center justify-between py-3.5 text-left transition-colors hover:bg-muted/30"
+                  className="w-full justify-between py-3.5 px-0 h-auto text-left hover:bg-muted/30"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {expanded ? <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
@@ -297,7 +299,7 @@ export default function ApiKeys() {
                       </div>
                     </div>
                   </div>
-                </button>
+                </Button>
                 {expanded && (
                   <div className="ml-7 space-y-0 divide-y divide-border/50">
                     {group.keys.map((key) => {
@@ -320,17 +322,18 @@ export default function ApiKeys() {
                               )}
                             </div>
                           </div>
-                          <button
+                          <IconButton
                             type="button"
+                            design="ghost"
                             onClick={() => {
                               if (confirm("Remove this member's key from the access token?")) {
                                 deleteKey.mutate(key.id);
                               }
                             }}
-                            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            className="hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </div>
                       );
                     })}
@@ -373,18 +376,19 @@ export default function ApiKeys() {
                   )}
                 </div>
               </div>
-              <button
+              <IconButton
                 type="button"
+                design="ghost"
                 data-testid={`button-delete-key-${key.id}`}
                 onClick={() => {
                   if (confirm("Delete this API key? This cannot be undone.")) {
                     deleteKey.mutate(key.id);
                   }
                 }}
-                className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className="hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              </IconButton>
             </div>
           ))
         )}
@@ -405,15 +409,16 @@ export default function ApiKeys() {
                   <Plus className="h-3 w-3" />
                   Use
                 </Button>
-                <button
+                <IconButton
                   type="button"
+                  design="ghost"
                   onClick={() => {
                     if (confirm(`Delete template "${tpl.name}"?`)) deleteTemplate.mutate(tpl.id);
                   }}
-                  className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  className="size-7 hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                </IconButton>
               </div>
             </div>
           ))}
@@ -424,42 +429,36 @@ export default function ApiKeys() {
         <div className="overflow-hidden border border-border">
           <div className="flex items-center justify-between border-b border-border">
             <div className="flex">
-              <button
+              <Button
                 type="button"
+                design={snippetTab === "quickstart" ? "normal" : "outline"}
+                size="small"
                 onClick={() => setSnippetTab("quickstart")}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
-                  snippetTab === "quickstart"
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className="rounded-none px-4 py-2.5 h-auto gap-1.5"
               >
                 <Code2 className="h-3.5 w-3.5" />
                 Quickstart
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                design={snippetTab === "full" ? "normal" : "outline"}
+                size="small"
                 onClick={() => setSnippetTab("full")}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
-                  snippetTab === "full"
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className="rounded-none px-4 py-2.5 h-auto gap-1.5"
               >
                 <Package className="h-3.5 w-3.5" />
                 Full SDK
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                design={snippetTab === "curl" ? "normal" : "outline"}
+                size="small"
                 onClick={() => setSnippetTab("curl")}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors ${
-                  snippetTab === "curl"
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className="rounded-none px-4 py-2.5 h-auto gap-1.5"
               >
                 <Terminal className="h-3.5 w-3.5" />
                 curl
-              </button>
+              </Button>
             </div>
             <div className="flex items-center gap-1.5 pr-3">
               {snippetTab !== "curl" && snippetData?.sdkDownloadUrl && (
@@ -482,14 +481,16 @@ export default function ApiKeys() {
                   npm
                 </a>
               )}
-              <button
+              <Button
                 type="button"
+                design="outline"
+                size="small"
                 onClick={copySnippet}
-                className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="h-auto px-2 py-1 text-[11px] gap-1 [&>svg]:h-3 [&>svg]:w-3"
               >
                 {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
                 {copied ? "Copied!" : "Copy"}
-              </button>
+              </Button>
             </div>
           </div>
           <pre className="overflow-x-auto p-4 text-xs leading-relaxed bg-muted/30">

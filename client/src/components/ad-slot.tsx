@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useState } from "react";
+import { IconButton } from "@/components/button";
 import { cn } from "@/lib/utils";
 
 interface AdSlotProps {
@@ -49,13 +50,13 @@ export function AdSlot({ variant = "fixed", className }: AdSlotProps) {
           className,
         )}
       >
-        <button
+        <IconButton
           onClick={() => setDismissed(true)}
-          className="absolute right-2 top-2 text-muted-foreground hover:text-foreground transition-colors"
           aria-label="Dismiss"
+          className="absolute right-2 top-2 h-auto w-auto p-0 rounded-none hover:bg-transparent text-muted-foreground hover:text-foreground [&>svg]:h-3 [&>svg]:w-3"
         >
           <X className="h-3 w-3" />
-        </button>
+        </IconButton>
         <span className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
           {c.label}
         </span>
@@ -71,13 +72,13 @@ export function AdSlot({ variant = "fixed", className }: AdSlotProps) {
   if (variant === "card") {
     return (
       <div className={cn("relative rounded-lg border border-border bg-card/50 px-4 py-3", className)}>
-        <button
+        <IconButton
           onClick={() => setDismissed(true)}
-          className="absolute right-2 top-2 text-muted-foreground hover:text-foreground transition-colors"
           aria-label="Dismiss"
+          className="absolute right-2 top-2 h-auto w-auto p-0 rounded-none hover:bg-transparent text-muted-foreground hover:text-foreground [&>svg]:h-3 [&>svg]:w-3"
         >
           <X className="h-3 w-3" />
-        </button>
+        </IconButton>
         <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
           {c.label}
         </p>
@@ -91,13 +92,13 @@ export function AdSlot({ variant = "fixed", className }: AdSlotProps) {
   if (variant === "micro") {
     return (
       <span className={cn("inline-flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground/60", className)}>
-        <button
+        <IconButton
           onClick={() => setDismissed(true)}
-          className="hover:text-foreground transition-colors"
           aria-label="Dismiss"
+          className="h-auto w-auto p-0 rounded-none hover:bg-transparent text-muted-foreground hover:text-foreground [&>svg]:h-2.5 [&>svg]:w-2.5"
         >
           <X className="h-2.5 w-2.5" />
-        </button>
+        </IconButton>
         <span className="font-medium uppercase tracking-[0.1em]">{c.label}</span>
         <span>{c.title}</span>
       </span>
@@ -111,13 +112,13 @@ export function AdSlot({ variant = "fixed", className }: AdSlotProps) {
         className,
       )}
     >
-      <button
+      <IconButton
         onClick={() => setDismissed(true)}
-        className="absolute right-2 top-2 text-muted-foreground hover:text-foreground transition-colors"
         aria-label="Dismiss"
+        className="absolute right-2 top-2 h-auto w-auto p-0 rounded-none hover:bg-transparent text-muted-foreground hover:text-foreground [&>svg]:h-3 [&>svg]:w-3"
       >
         <X className="h-3 w-3" />
-      </button>
+      </IconButton>
       <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
         {c.label}
       </p>

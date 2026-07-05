@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "wouter";
 import { Send, Plus, Trash2, MessageSquare } from "lucide-react";
+import { Button, IconButton } from "@/components/button";
 import { Textarea } from "@/components/text-input";
 import { apiUrl } from "@/lib/utils";
 
@@ -197,13 +198,15 @@ export default function Playground() {
       <div className="flex h-[calc(100vh-4rem)] -m-6 sm:-m-8">
         {/* Conversation sidebar */}
         <div className="w-64 border-r shrink-0 p-3 flex flex-col">
-          <button
+          <Button
+            design="outline"
+            size="small"
             onClick={() => createConversation.mutate()}
-            className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:border-foreground/20 transition-colors mb-3"
+            className="mb-3 h-auto rounded-lg border-dashed border-foreground/20 px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/20 hover:text-foreground"
           >
             <Plus className="h-3.5 w-3.5" />
             New conversation
-          </button>
+          </Button>
           <div className="flex-1 overflow-y-auto space-y-1">
             {conversations.map((conv) => (
               <div
@@ -221,15 +224,17 @@ export default function Playground() {
               >
                 <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate flex-1">{conv.title}</span>
-                <button
+                <IconButton
+                  design="ghost"
+                  aria-label="Delete conversation"
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteConversation.mutate(conv.id);
                   }}
-                  className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:text-destructive transition-all"
+                  className="h-auto w-auto p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-transparent hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
-                </button>
+                </IconButton>
               </div>
             ))}
           </div>
@@ -292,17 +297,18 @@ export default function Playground() {
                 placeholder="Type a message..."
                 className="flex-1 rounded-xl text-[13px] resize-none"
               />
-              <button
+              <Button
+                design="normal"
                 onClick={sendMessage}
                 disabled={!input.trim() || isStreaming}
-                className="h-9 w-9 flex items-center justify-center rounded-xl bg-brand text-brand-foreground hover:opacity-90 transition-opacity disabled:opacity-30"
+                className="h-9 w-9 px-0 rounded-xl bg-brand text-brand-foreground hover:bg-brand hover:opacity-90 active:bg-brand disabled:opacity-30 transition-opacity"
               >
                 {isStreaming ? (
                   <span className="h-4 w-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

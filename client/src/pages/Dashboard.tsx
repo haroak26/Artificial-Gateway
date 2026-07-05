@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { Button } from "@/components/button";
+import { Button, IconButton } from "@/components/button";
 import {
   PageHeader,
   Panel,
@@ -121,13 +121,15 @@ export default function Dashboard() {
       <div className="px-6 md:px-10 pb-8 space-y-6">
         {showGettingStarted && (
           <div className="relative rounded-xl border border-border bg-gradient-to-br from-background to-muted/50 p-6">
-            <button
-              type="button"
-              onClick={() => setDismissedGettingStarted(true)}
-              className="absolute top-4 right-4 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
+<IconButton
+                design="ghost"
+                type="button"
+                aria-label="Dismiss"
+                onClick={() => setDismissedGettingStarted(true)}
+                className="absolute top-4 right-4 size-7"
+              >
+                <X className="h-4 w-4" />
+              </IconButton>
             <div className="flex items-center gap-3 mb-4">
               <div className="flex size-10 items-center justify-center rounded-lg bg-foreground text-background">
                 <Sparkles className="h-5 w-5" />
@@ -139,48 +141,46 @@ export default function Dashboard() {
             </div>
             <div className="rounded-lg border border-border overflow-hidden">
               <div className="flex border-b border-border">
-                <button
-                  type="button"
-                  onClick={() => setSnippetTab("sdk")}
-                  className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors ${
-                    snippetTab === "sdk"
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Code2 className="h-3.5 w-3.5" />
-                  SDK
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSnippetTab("curl")}
-                  className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors ${
-                    snippetTab === "curl"
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Terminal className="h-3.5 w-3.5" />
-                  curl
-                </button>
+<Button
+                    design={snippetTab === "sdk" ? "normal" : "ghost"}
+                    size="small"
+                    type="button"
+                    onClick={() => setSnippetTab("sdk")}
+                    className="h-auto px-4 py-2 gap-1.5"
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    SDK
+                  </Button>
+<Button
+                    design={snippetTab === "curl" ? "normal" : "ghost"}
+                    size="small"
+                    type="button"
+                    onClick={() => setSnippetTab("curl")}
+                    className="h-auto px-4 py-2 gap-1.5"
+                  >
+                    <Terminal className="h-3.5 w-3.5" />
+                    curl
+                  </Button>
               </div>
               <div className="bg-muted/30 p-4">
                 <pre className="overflow-x-auto text-xs leading-relaxed font-mono whitespace-pre-wrap">
                   {snippetCode}
                 </pre>
                 <div className="flex items-center gap-2 mt-3">
-                  <button
+                  <Button
+                    design="outline"
+                    size="small"
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(snippetCode);
                       setCopiedSnippet(true);
                       setTimeout(() => setCopiedSnippet(false), 2000);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="h-auto gap-1.5 px-3 py-1.5 text-[11px] text-muted-foreground"
                   >
                     {copiedSnippet ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
                     {copiedSnippet ? "Copied!" : "Copy code"}
-                  </button>
+                  </Button>
                   <Button design="outline" size="xs" className="gap-1" onClick={() => setLocation("/playground")}>
                     <MessageSquare className="h-3 w-3" />
                     Try in Playground
@@ -236,22 +236,28 @@ export default function Dashboard() {
                       {showKey ? displayableKey : apiKeyDisplay}
                     </div>
                   </div>
-                  <button
+                  <IconButton
+                    design="outline"
+                    size="regular"
                     type="button"
-                    onClick={() => setShowKey(!showKey)}
-                    className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                     title={showKey ? "Hide key" : "Show key"}
+                    aria-label={showKey ? "Hide key" : "Show key"}
+                    onClick={() => setShowKey(!showKey)}
+                    className="h-9 w-9"
                   >
                     {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                  <button
+                  </IconButton>
+                  <IconButton
+                    design="outline"
+                    size="regular"
                     type="button"
-                    className="flex items-center justify-center w-9 h-9 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                     title="Copy to clipboard"
+                    aria-label="Copy to clipboard"
                     onClick={() => navigator.clipboard.writeText(displayableKey)}
+                    className="h-9 w-9"
                   >
                     <Copy className="h-4 w-4" />
-                  </button>
+                  </IconButton>
                   <Button design="outline" size="xs" onClick={() => window.location.href = "/api-keys"}>
                     Manage
                   </Button>

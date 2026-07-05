@@ -1,30 +1,41 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-type TextInputSize = "regular" | "sm";
+type TextInputSize = "small" | "regular";
+type TextInputSizeInput = TextInputSize | "sm" | "xs" | "md";
+
+const sizeAlias: Record<string, TextInputSize> = {
+  xs: "small",
+  sm: "small",
+  md: "regular",
+};
+
+const resolveSize = (size?: string): TextInputSize =>
+  (size && sizeAlias[size]) || (size as TextInputSize) || "regular";
+
+const sizeClasses: Record<TextInputSize, string> = {
+  small: "h-8 px-3 text-xs rounded-md",
+  regular: "h-10 px-4 py-2 text-sm rounded-lg",
+};
 
 const baseClasses =
-  "w-full rounded-lg border border-[hsl(0_0%_90%)] bg-background text-sm text-foreground placeholder:text-muted-foreground transition-colors outline-none " +
-  "focus:border-brand focus:ring-[3px] focus:ring-brand/20 " +
+  "w-full font-sans text-foreground placeholder:text-muted-foreground border border-input bg-background transition-colors outline-none " +
+  "focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 " +
   "disabled:opacity-50 disabled:cursor-not-allowed";
-
-const inputSizeClasses: Record<TextInputSize, string> = {
-  regular: "px-4 py-2",
-  sm: "px-3 py-1.5 text-xs",
-};
 
 export interface TextInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
-  size?: TextInputSize;
+  size?: TextInputSizeInput;
 }
 
 export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
   ({ className, size = "regular", type = "text", ...props }, ref) => {
+    const resolvedSize = resolveSize(size);
     return (
       <input
         ref={ref}
         type={type}
-        className={cn(baseClasses, inputSizeClasses[size], className)}
+        className={cn(baseClasses, sizeClasses[resolvedSize], className)}
         {...props}
       />
     );
@@ -34,18 +45,19 @@ TextInput.displayName = "TextInput";
 
 export interface TextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  size?: TextInputSize;
+  size?: TextInputSizeInput;
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, size = "regular", ...props }, ref) => {
+    const resolvedSize = resolveSize(size);
     return (
       <textarea
         ref={ref}
         className={cn(
           baseClasses,
-          inputSizeClasses[size],
-          "min-h-[80px] resize-y py-2.5 leading-relaxed",
+          sizeClasses[resolvedSize],
+          "min-h-[80px] resize-y leading-relaxed",
           className,
         )}
         {...props}

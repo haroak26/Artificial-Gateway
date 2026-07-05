@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Copy, Check, Info, Zap, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/button";
 
 export function useCopy(text: string) {
   const [copied, setCopied] = useState(false);
@@ -27,9 +28,11 @@ export function CodeBlock({
         <span className="font-mono text-[11px] font-medium text-muted-foreground">
           {filename ?? language}
         </span>
-        <button
+        <Button
+          design="ghost"
+          size="small"
           onClick={copy}
-          className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`h-auto px-2.5 py-1 text-xs font-medium rounded-md gap-1.5 hover:bg-transparent [&>svg]:h-3 [&>svg]:w-3 ${
             copied
               ? "text-brand"
               : "text-muted-foreground hover:text-foreground"
@@ -37,7 +40,7 @@ export function CodeBlock({
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           {copied ? "Copied" : "Copy"}
-        </button>
+        </Button>
       </div>
       <pre className="overflow-auto p-4 text-xs leading-6 text-foreground">
         <code>{code}</code>
@@ -207,17 +210,19 @@ export function FrameworkPicker({
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
         {FRAMEWORKS.map((f) => (
-          <button
+          <Button
             key={f.id}
+            design="ghost"
+            size="small"
             onClick={() => setFw(f.id)}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`h-auto px-3 py-1.5 text-xs font-medium rounded-md hover:bg-transparent ${
               fw === f.id
-                ? "bg-brand text-white"
-                : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                ? "bg-brand text-brand-foreground hover:bg-brand/90"
+                : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             }`}
           >
             {f.label}
-          </button>
+          </Button>
         ))}
       </div>
       <CodeBlock code={code} language={language} filename={filename} />

@@ -1,17 +1,18 @@
 import React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { Loader, type LucideIcon } from "lucide-react";
+import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /* ─── Types ─── */
 
-export type ButtonDesign = "primary" | "secondary" | "outline" | "ghost" | "destructive" | "pill" | "pill-secondary" | "pill-ghost";
+export type ButtonDesign = "normal" | "secondary" | "ghost" | "outline" | "destructive";
 export type IconButtonDesign = "outline" | "ghost" | "secondary";
-export type ButtonSize = "xs" | "sm" | "md";
+export type ButtonSize = "small" | "regular";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  design?: ButtonDesign;
-  size?: ButtonSize;
+  design?: ButtonDesign | "primary";
+  size?: ButtonSize | "xs" | "sm" | "md";
   isLoading?: boolean;
   icon?: LucideIcon;
   href?: string;
@@ -21,100 +22,134 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: LucideIcon;
   design?: IconButtonDesign;
-  size?: ButtonSize;
+  size?: ButtonSize | "xs" | "sm" | "md";
   badge?: number;
 }
 
-/* ─── Shared base ─── */
+/* ─── Alias maps (backward compatibility) ─── */
 
-const base =
-  "inline-flex items-center justify-center font-medium leading-none shrink-0 whitespace-nowrap min-w-fit " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 " +
-  "disabled:cursor-not-allowed disabled:pointer-events-none select-none";
-
-/* ─── Main button ─── */
-
-const mainSize: Record<ButtonSize, string> = {
-  xs: "p-[6px] text-[12px] rounded-[10px] gap-[4px] [&>svg]:h-[12px] [&>svg]:w-[12px] [&>svg]:shrink-0",
-  sm: "p-[7px] text-[14px] rounded-[12px] gap-[6px] [&>svg]:h-[14px] [&>svg]:w-[14px] [&>svg]:shrink-0",
-  md: "p-[8px] text-[14px] rounded-[14px] gap-[8px] [&>svg]:h-[14px] [&>svg]:w-[14px] [&>svg]:shrink-0",
+const designAlias: Record<string, ButtonDesign> = { primary: "normal" };
+const sizeAlias: Record<string, ButtonSize> = {
+  xs: "small",
+  sm: "small",
+  md: "regular",
 };
 
-const mainDesign: Record<ButtonDesign, string> = {
-  primary:
-    "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80 disabled:bg-surface-hover disabled:text-fg-muted",
-  secondary:
-    "bg-surface-hover text-foreground hover:bg-surface-active active:bg-surface-active/80",
-  outline:
-    "bg-transparent border border-border text-foreground hover:bg-surface-active active:bg-surface-active/80",
-  ghost:
-    "bg-transparent text-foreground hover:bg-surface-active active:bg-surface-active/80",
-  destructive:
-    "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
-  pill:
-    "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80 rounded-full",
-  "pill-secondary":
-    "bg-surface-hover text-foreground hover:bg-surface-active active:bg-surface-active/80 rounded-full",
-  "pill-ghost":
-    "bg-transparent text-foreground hover:bg-surface-active active:bg-surface-active/80 rounded-full",
-};
+const resolveDesign = (design?: string): ButtonDesign =>
+  (design && designAlias[design]) || (design as ButtonDesign) || "normal";
+const resolveSize = (size?: string): ButtonSize =>
+  (size && sizeAlias[size]) || (size as ButtonSize) || "regular";
+
+/* ─── Variant definitions ─── */
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 font-sans font-medium leading-none shrink-0 whitespace-nowrap min-w-fit transition-colors outline-none " +
+    "focus-visible:ring-2 focus-visible:ring-brand/40 " +
+    "disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50 select-none",
+  {
+    variants: {
+      design: {
+        normal:
+          "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
+        secondary:
+          "bg-muted text-foreground hover:bg-muted/70 active:bg-muted",
+        ghost:
+          "bg-transparent text-foreground hover:bg-muted active:bg-accent",
+        outline:
+          "bg-transparent border border-input text-foreground hover:bg-muted active:bg-accent",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
+      },
+      size: {
+        small:
+          "h-8 px-3 text-xs rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0",
+        regular:
+          "h-10 px-4 text-sm rounded-lg [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0",
+      },
+    },
+    defaultVariants: { design: "normal", size: "regular" },
+  },
+);
+
+const iconButtonVariants = cva(
+  "inline-flex items-center justify-center shrink-0 whitespace-nowrap transition-colors outline-none relative " +
+    "focus-visible:ring-2 focus-visible:ring-brand/40 " +
+    "disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50 select-none",
+  {
+    variants: {
+      design: {
+        outline:
+          "bg-transparent border border-input text-muted-foreground hover:bg-muted hover:text-foreground",
+        ghost:
+          "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+        secondary:
+          "bg-muted text-foreground hover:bg-muted/70 active:bg-muted",
+      },
+      size: {
+        small:
+          "h-8 w-8 rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0",
+        regular:
+          "h-10 w-10 rounded-lg [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0",
+      },
+    },
+    defaultVariants: { design: "outline", size: "small" },
+  },
+);
 
 const loaderSize: Record<ButtonSize, string> = {
-  xs: "h-[12px] w-[12px]",
-  sm: "h-[14px] w-[14px]",
-  md: "h-[16px] w-[16px]",
-};
-
-/* ─── Icon button ─── */
-
-const iconSize: Record<ButtonSize, string> = {
-  xs: "p-[6px] rounded-[10px] [&>svg]:h-[12px] [&>svg]:w-[12px] [&>svg]:shrink-0",
-  sm: "p-[7px] rounded-[12px] [&>svg]:h-[14px] [&>svg]:w-[14px] [&>svg]:shrink-0",
-  md: "p-[8px] rounded-[14px] [&>svg]:h-[16px] [&>svg]:w-[16px] [&>svg]:shrink-0",
-};
-
-const iconDesign: Record<IconButtonDesign, string> = {
-  outline:
-    "bg-transparent border border-border text-fg-muted hover:bg-surface-hover hover:text-foreground",
-  ghost:
-    "bg-transparent text-fg-muted hover:bg-surface-hover hover:text-foreground",
-  secondary:
-    "bg-surface-hover text-foreground hover:bg-surface-active active:bg-surface-active/80",
+  small: "h-3.5 w-3.5",
+  regular: "h-4 w-4",
 };
 
 /* ─── Button ─── */
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, design = "primary", size = "sm", isLoading, disabled, icon: Icon, href, asChild, children, ...props }, ref) => {
-    const classes = cn(base, mainSize[size], mainDesign[design], className);
+  (
+    {
+      className,
+      design,
+      size,
+      isLoading,
+      disabled,
+      icon: Icon,
+      href,
+      asChild,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
+    const resolvedDesign = resolveDesign(design);
+    const resolvedSize = resolveSize(size);
+    const classes = cn(
+      buttonVariants({ design: resolvedDesign, size: resolvedSize }),
+      className,
+    );
+
+    const inner = isLoading ? (
+      <Loader
+        className={cn("animate-spin shrink-0 origin-center", loaderSize[resolvedSize])}
+        aria-hidden="true"
+      />
+    ) : (
+      <>
+        {Icon && <Icon className="shrink-0" />}
+        {children}
+      </>
+    );
 
     if (asChild) {
-      const Comp = Slot;
       return (
-        <Comp ref={ref} className={classes} {...props}>
-          {isLoading ? (
-            <Loader className={cn("animate-spin shrink-0 origin-center", loaderSize[size])} aria-hidden="true" />
-          ) : (
-            <>
-              {Icon && <Icon className="shrink-0" />}
-              {children}
-            </>
-          )}
-        </Comp>
+        <Slot ref={ref} className={classes} {...props}>
+          {inner}
+        </Slot>
       );
     }
 
     if (href) {
       return (
         <a href={href} className={classes}>
-          {isLoading ? (
-            <Loader className={cn("animate-spin shrink-0 origin-center", loaderSize[size])} aria-hidden="true" />
-          ) : (
-            <>
-              {Icon && <Icon className="shrink-0" />}
-              {children}
-            </>
-          )}
+          {inner}
         </a>
       );
     }
@@ -126,14 +161,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={classes}
         {...props}
       >
-        {isLoading ? (
-          <Loader className={cn("animate-spin shrink-0 origin-center", loaderSize[size])} aria-hidden="true" />
-        ) : (
-          <>
-            {Icon && <Icon className="shrink-0" />}
-            {children}
-          </>
-        )}
+        {inner}
       </button>
     );
   },
@@ -145,17 +173,21 @@ Button.displayName = "Button";
 export function IconButton({
   icon: Icon,
   design = "outline",
-  size = "sm",
+  size,
   badge,
   className,
   children,
   type = "button",
   ...props
 }: IconButtonProps) {
+  const resolvedSize = resolveSize(size);
   return (
     <button
       type={type}
-      className={cn(base, iconSize[size], iconDesign[design], "relative", className)}
+      className={cn(
+        iconButtonVariants({ design, size: resolvedSize }),
+        className,
+      )}
       {...props}
     >
       {children ?? (Icon ? <Icon className="shrink-0" /> : null)}
