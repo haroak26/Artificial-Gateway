@@ -1,8 +1,7 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { apiUrl } from "@/lib/utils";
 
-function resolveUrl(path: string): string {
-  return path;
-}
+const resolveUrl = apiUrl;
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {

@@ -162,10 +162,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ name: "Artificial Gateway API", status: "ok" });
   });
 
-  // Root healthcheck for deployment platforms
-  app.get("/", (_req, res) => {
-    res.json({ status: "ok" });
+  // Non-conflicting health endpoints — always safe (never shadow the SPA).
+  app.get("/health", (_req, res) => {
+    res.json({ name: "Artificial Gateway API", status: "ok" });
   });
+
+  // Root healthcheck — ONLY when the frontend is hosted separately from this
+  // server (prod split mode: Vercel frontend + Replit backend). In dev and
+  // same-server prod, the root path must serve the SPA, so registering a
+  // handler here would shadow the Vite middleware / static index.html.
+  if (process.env.CORS_ORIGIN) {
+    app.get("/", (_req, res) => {
+      res.json({ status: "ok" });
+    });
+  }
 
   // ── JWKS ─────────────────────────────────────────────────────────────────
   app.get("/.well-known/jwks.json", async (_req, res) => {

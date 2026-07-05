@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Database, Zap, DollarSign, Activity, Trash2, RotateCw } from "lucide-react";
 import { useWorkspace } from "@/contexts/workspace-context";
+import { apiUrl } from "@/lib/utils";
 import {
   Container,
   Section,
@@ -36,7 +37,7 @@ export default function Cache() {
   const clearCache = useMutation({
     mutationFn: async (model?: string) => {
       const params = model ? `?model=${encodeURIComponent(model)}` : "";
-      await fetch(`/api/workspaces/${activeWorkspaceId}/cache${params}`, { method: "DELETE" });
+      await fetch(apiUrl(`/api/workspaces/${activeWorkspaceId}/cache${params}`), { method: "DELETE", credentials: "include" });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/workspaces/${activeWorkspaceId}/cache`] });

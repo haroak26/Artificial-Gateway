@@ -30,5 +30,15 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+    // Use polling for HMR instead of native inotify watchers. Native watchers
+    // hit `ENOSPC: System limit for number of file watchers reached` on
+    // constrained hosts (e.g. Replit runners). Polling is reliable
+    // everywhere at a small CPU cost; ignore node_modules to stay light.
+    watch: {
+      usePolling: true,
+      interval: 500,
+      binaryInterval: 1000,
+      ignored: ["**/node_modules/**", "**/.git/**", "**/dist/**"],
+    },
   },
 });
