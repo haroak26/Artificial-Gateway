@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
@@ -142,7 +142,7 @@ export default function Pricing() {
                       {tier.cta}
                     </Button>
                   ) : (
-                    <Button design="outline" className="w-full">
+                    <Button variant="outline" className="w-full">
                       {tier.cta}
                     </Button>
                   )}

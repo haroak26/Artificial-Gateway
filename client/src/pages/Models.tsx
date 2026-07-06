@@ -2,8 +2,8 @@ import { useState, useMemo } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { TextInput } from "@/components/text-input";
-import { Button } from "@/components/button";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Search, ArrowRight, BookOpen, Plug, ChevronDown } from "lucide-react";
 import {
   Dropdown,
@@ -95,17 +95,16 @@ export default function Models() {
           <div className="mb-6 flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between">
             <div className="relative w-full md:w-72 md:shrink-0">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <TextInput
+              <Input
                 placeholder="Search models…"
-                className="pl-8"
-                size="sm"
+                className="h-8 pl-8"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <Dropdown>
               <DropdownTrigger asChild>
-                <Button design="outline" size="sm" className="shrink-0 gap-1.5">
+                <Button variant="outline" size="sm" className="shrink-0 gap-1.5">
                   {selectedProvider ? (
                     <>
                       {providers.find(p => p.name === selectedProvider)?.logoUrl ? (
@@ -163,8 +162,8 @@ export default function Models() {
                 No models match your filters.
               </p>
               <Button
-                design="outline"
-                size="xs"
+                variant="outline"
+                size="sm"
                 className="h-7"
                 onClick={() => {
                   setSearch("");

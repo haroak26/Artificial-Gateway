@@ -1,8 +1,8 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, IconButton as BaseIconButton } from "@/components/button";
-import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export function SettingsSection({
   title,
@@ -100,7 +100,7 @@ export function SaveButton({
   return (
     <Button
       type="button"
-      size="xs"
+      size="sm"
       className={cn("rounded-lg bg-foreground text-background hover:bg-foreground/90", className)}
       {...props}
     >
@@ -116,7 +116,7 @@ export function GhostButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <Button design="ghost" type="button" size="xs" className={className} {...props}>
+    <Button variant="ghost" type="button" size="sm" className={className} {...props}>
       {children}
     </Button>
   );
@@ -128,9 +128,16 @@ export function IconButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <BaseIconButton size="xs" aria-label={props["aria-label"] ?? "icon-button"} className={className} {...props}>
+    <Button
+      variant="outline"
+      type="button"
+      size="icon-sm"
+      aria-label={props["aria-label"] ?? "icon-button"}
+      className={className}
+      {...props}
+    >
       {children}
-    </BaseIconButton>
+    </Button>
   );
 }
 
@@ -140,7 +147,7 @@ export const settingsInputClass =
 export function SettingsInput(
   props: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size">,
 ) {
-  return <TextInput {...props} className={cn("min-w-0", props.className)} />;
+  return <Input {...props} className={cn("min-w-0", props.className)} />;
 }
 
 export function PageContainer({

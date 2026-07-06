@@ -1,11 +1,11 @@
 import { Moon, Sun } from "lucide-react";
-import { IconButton } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 export function ThemeToggle() {
   return (
-    <IconButton onClick={() => {}} aria-label="Toggle theme">
+    <Button variant="outline" size="icon-sm" onClick={() => {}} aria-label="Toggle theme">
       <Sun className="h-[1.2rem] w-[1.2rem]" />
       <Moon className="absolute h-[1.2rem] w-[1.2rem]" />
-    </IconButton>
+    </Button>
   );
 }

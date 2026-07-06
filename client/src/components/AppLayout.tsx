@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { ReactNode, useState, useEffect } from "react";
 import { LogOut, Menu, X } from "lucide-react";
-import { Button, IconButton } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Dropdown,
@@ -60,8 +60,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <Dropdown>
                   <DropdownTrigger asChild>
                     <Button
-                      design="ghost"
-                      size="small"
+                      variant="ghost"
+                      size="sm"
                       type="button"
                       className={`h-auto px-3 py-1 text-sm font-medium rounded-md hover:bg-transparent ${
                         location.startsWith("/data/")
@@ -120,23 +120,23 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 {user ? (
                   <>
                     <span className="hidden text-sm text-muted-foreground sm:inline">{user.name}</span>
-                    <Button design="outline" asChild size="xs">
+                    <Button variant="outline" asChild size="sm">
                       <Link href="/home">Open workspace</Link>
                     </Button>
-                    <IconButton
-                      design="ghost"
-                      size="small"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={logout}
                       title="Sign out"
                       aria-label="Sign out"
                       className="hover:bg-transparent [&>svg]:h-4 [&>svg]:w-4 text-muted-foreground hover:text-foreground"
                     >
                       <LogOut className="h-4 w-4" />
-                    </IconButton>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <Button design="outline" asChild>
+                    <Button variant="outline" asChild>
                       <Link href="/auth?mode=signin">Sign In</Link>
                     </Button>
                     <Button asChild>
@@ -148,7 +148,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
               <div className="flex items-center gap-1.5 md:hidden">
                 {user ? (
-                  <Button design="outline" asChild size="xs">
+                  <Button variant="outline" asChild size="sm">
                     <Link href="/home">Workspace</Link>
                   </Button>
                 ) : (
@@ -156,15 +156,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
                       <Link href="/auth?mode=signup">Get Started</Link>
                     </Button>
                 )}
-                <IconButton
-                  design="ghost"
-                  size="small"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setMobileMenuOpen((o) => !o)}
                   aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                   className="hover:bg-transparent [&>svg]:h-5 [&>svg]:w-5 text-muted-foreground hover:text-foreground"
                 >
                   {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-                </IconButton>
+                </Button>
               </div>
             </div>
           </div>
@@ -226,8 +226,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <div className="flex flex-col gap-3 px-5 py-4">
                   <span className="text-sm text-muted-foreground">{user.name}</span>
                   <Button
-                    design="ghost"
-                    size="small"
+                    variant="ghost"
+                    size="sm"
                     type="button"
                     onClick={() => { logout(); setMobileMenuOpen(false); }}
                     className="h-auto px-0 font-normal text-sm justify-start text-muted-foreground hover:text-foreground hover:bg-transparent [&>svg]:h-4 [&>svg]:w-4"
@@ -238,7 +238,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 </div>
               ) : (
                 <div className="px-5 py-4">
-                  <Button design="outline" asChild size="xs" className="w-full">
+                  <Button variant="outline" asChild size="sm" className="w-full">
                     <Link href="/auth?mode=signin">Sign In</Link>
                   </Button>
                 </div>

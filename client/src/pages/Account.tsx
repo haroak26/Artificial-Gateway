@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import { SettingsPage } from "@/components/SettingsPage";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -38,7 +38,7 @@ export default function Account() {
 
       <SettingsPage.Section title="Sign Out" description="Sign out of your account on this device">
         <SettingsPage.Row label="">
-          <Button design="destructive" size="xs" onClick={logout}>
+          <Button variant="destructive" size="sm" onClick={logout}>
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </Button>

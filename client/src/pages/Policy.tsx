@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
 import { apiUrl } from "@/lib/utils";
 import { Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody } from "@/components/system";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 const DEFAULT_YAML = `# Define a key or access token as code
 name: production-frontend
@@ -101,13 +102,16 @@ export default function Policy() {
           </Panel>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button design="outline" size="xs" onClick={() => validatePolicy.mutate()} isLoading={validatePolicy.isPending}>
+            <Button variant="outline" size="sm" onClick={() => validatePolicy.mutate()} disabled={validatePolicy.isPending}>
+              {validatePolicy.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {validatePolicy.isPending ? "Validating..." : "Validate"}
             </Button>
-            <Button design="outline" size="xs" onClick={() => diffPolicy.mutate()} isLoading={diffPolicy.isPending}>
+            <Button variant="outline" size="sm" onClick={() => diffPolicy.mutate()} disabled={diffPolicy.isPending}>
+              {diffPolicy.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {diffPolicy.isPending ? "Diffing..." : "Preview Changes"}
             </Button>
-            <Button onClick={() => applyPolicy.mutate()} isLoading={applyPolicy.isPending}>
+            <Button onClick={() => applyPolicy.mutate()} disabled={applyPolicy.isPending}>
+              {applyPolicy.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {applyPolicy.isPending ? "Applying..." : "Apply Policy"}
             </Button>
           </div>

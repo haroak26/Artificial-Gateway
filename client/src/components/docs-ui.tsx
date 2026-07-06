@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Copy, Check, Info, Zap, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 export function useCopy(text: string) {
   const [copied, setCopied] = useState(false);
@@ -29,8 +29,8 @@ export function CodeBlock({
           {filename ?? language}
         </span>
         <Button
-          design="ghost"
-          size="small"
+          variant="ghost"
+          size="sm"
           onClick={copy}
           className={`h-auto px-2.5 py-1 text-xs font-medium rounded-md gap-1.5 hover:bg-transparent [&>svg]:h-3 [&>svg]:w-3 ${
             copied
@@ -212,8 +212,8 @@ export function FrameworkPicker({
         {FRAMEWORKS.map((f) => (
           <Button
             key={f.id}
-            design="ghost"
-            size="small"
+            variant="ghost"
+            size="sm"
             onClick={() => setFw(f.id)}
             className={`h-auto px-3 py-1.5 text-xs font-medium rounded-md hover:bg-transparent ${
               fw === f.id

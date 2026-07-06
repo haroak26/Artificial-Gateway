@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, TrendingUp, ChevronDown } from "lucide-react";
-import { TextInput } from "@/components/text-input";
+import { Input } from "@/components/ui/input";
 import {
   Container,
   Section,
@@ -79,10 +79,9 @@ export default function Benchmarks() {
         <Container>
           <div className="relative mb-6 w-full md:w-72">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <TextInput
+            <Input
               placeholder="Search models…"
-              className="pl-8"
-              size="sm"
+              className="h-8 pl-8"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

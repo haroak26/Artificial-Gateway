@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/button";
-import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { apiUrl } from "@/lib/utils";
 
 export default function ForgotPassword() {
@@ -38,11 +39,9 @@ export default function ForgotPassword() {
         ) : (
           <div className="rounded-xl border border-border bg-card p-8">
             <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
-                  Email address
-                </label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="email">Email address</FieldLabel>
+                <Input
                   id="email"
                   type="email"
                   value={email}
@@ -50,7 +49,7 @@ export default function ForgotPassword() {
                   placeholder="you@example.com"
                   required
                 />
-              </div>
+              </Field>
               <Button type="submit" className="w-full">Send reset link</Button>
             </form>
           </div>

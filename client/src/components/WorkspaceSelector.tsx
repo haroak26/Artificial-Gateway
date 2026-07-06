@@ -1,5 +1,5 @@
 import { Building2, ChevronDown } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import {
   Dropdown,
   DropdownTrigger,
@@ -17,8 +17,7 @@ export function WorkspaceSelector() {
     <Dropdown>
       <DropdownTrigger asChild>
         <Button
-          design="ghost"
-          size="regular"
+          variant="ghost"
           type="button"
           className="flex h-14 w-full items-center justify-start gap-2 border-b border-border rounded-none px-[14px] hover:bg-muted/30 cursor-pointer outline-none [&>svg]:h-4 [&>svg]:w-4"
         >

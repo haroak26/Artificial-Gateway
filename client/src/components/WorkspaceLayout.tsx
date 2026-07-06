@@ -6,7 +6,7 @@ import { SettingsSidebarContent } from "@/components/SettingsSidebarContent";
 import { AccountSidebarContent } from "@/components/AccountSidebarContent";
 import { WorkspaceSelector } from "@/components/WorkspaceSelector";
 import { Search } from "lucide-react";
-import { TextInput } from "@/components/text-input";
+import { Input } from "@/components/ui/input";
 
 export function WorkspaceLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
@@ -37,7 +37,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
         <header className="h-14 border-b border-border flex items-center justify-end px-6 bg-background shrink-0 sticky top-0 z-50">
           <form onSubmit={handleSearch} className="relative max-w-xs w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
-            <TextInput
+            <Input
               placeholder="Search models..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

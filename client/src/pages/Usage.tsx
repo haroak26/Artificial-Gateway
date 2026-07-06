@@ -13,7 +13,7 @@ import {
   Stat,
   Tag,
 } from "@/components/system";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -46,8 +46,8 @@ export default function Usage() {
               <Button
                 key={p}
                 type="button"
-                design={period === p ? "normal" : "outline"}
-                size="small"
+                variant={period === p ? "default" : "outline"}
+                size="sm"
                 onClick={() => setPeriod(p)}
                 className="h-7 px-2.5"
               >

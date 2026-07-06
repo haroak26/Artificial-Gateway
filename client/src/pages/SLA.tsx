@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2 } from "lucide-react";
-import { TextInput } from "@/components/text-input";
-import { Button, IconButton } from "@/components/button";
+import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/utils";
 import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
@@ -94,12 +95,12 @@ export default function SLA() {
             </PanelHeader>
             <PanelBody className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Name</label>
-                  <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Production Low Latency" />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Priority</label>
+                <Field>
+                  <FieldLabel htmlFor="sla-name">Name</FieldLabel>
+                  <Input id="sla-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Production Low Latency" />
+                </Field>
+                <Field>
+                  <FieldLabel>Priority</FieldLabel>
                   <Select value={priority} onValueChange={setPriority}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -109,9 +110,9 @@ export default function SLA() {
                       <SelectItem value="balanced">Balanced</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Fallback</label>
+                </Field>
+                <Field>
+                  <FieldLabel>Fallback</FieldLabel>
                   <Select value={fallback} onValueChange={setFallback}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -120,17 +121,17 @@ export default function SLA() {
                       <SelectItem value="strict">Strict (503)</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </Field>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Max P99 Latency (ms)</label>
-                  <TextInput type="number" value={maxP99} onChange={(e) => setMaxP99(e.target.value)} placeholder="3000" />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Min Reliability</label>
-                  <TextInput type="number" value={minReliability} onChange={(e) => setMinReliability(e.target.value)} placeholder="0.99" step="0.01" />
-                </div>
+                <Field>
+                  <FieldLabel htmlFor="sla-max-p99">Max P99 Latency (ms)</FieldLabel>
+                  <Input id="sla-max-p99" type="number" value={maxP99} onChange={(e) => setMaxP99(e.target.value)} placeholder="3000" />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="sla-min-reliability">Min Reliability</FieldLabel>
+                  <Input id="sla-min-reliability" type="number" value={minReliability} onChange={(e) => setMinReliability(e.target.value)} placeholder="0.99" step="0.01" />
+                </Field>
                 <div className="flex items-end pb-2">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="rounded border-border" />
@@ -138,8 +139,8 @@ export default function SLA() {
                   </label>
                 </div>
               </div>
-              <Button onClick={() => createPolicy.mutate()} isLoading={createPolicy.isPending} disabled={!name}>
-                <Plus className="h-3.5 w-3.5" />
+              <Button onClick={() => createPolicy.mutate()} disabled={createPolicy.isPending || !name}>
+                {createPolicy.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                 Create Policy
               </Button>
             </PanelBody>
@@ -161,15 +162,16 @@ export default function SLA() {
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">Fallback: {p.fallback}</p>
                     </div>
-                    <IconButton
-                      design="ghost"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       aria-label="Delete policy"
                       onClick={() => { if (confirm("Delete this policy?")) deletePolicy.mutate(p.id); }}
                       className="hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </IconButton>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -185,8 +187,8 @@ export default function SLA() {
             </PanelHeader>
             <PanelBody className="space-y-4">
               <div className="flex gap-3">
-                <div className="flex-1">
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Policy</label>
+                <Field className="flex-1">
+                  <FieldLabel>Policy</FieldLabel>
                   <Select value={simPolicyId} onValueChange={setSimPolicyId}>
                     <SelectTrigger><SelectValue placeholder="Select policy" /></SelectTrigger>
                     <SelectContent>
@@ -195,13 +197,14 @@ export default function SLA() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="flex-1">
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Model (optional)</label>
-                  <TextInput value={simModel} onChange={(e) => setSimModel(e.target.value)} placeholder="gpt-4o" />
-                </div>
+                </Field>
+                <Field className="flex-1">
+                  <FieldLabel htmlFor="sla-sim-model">Model (optional)</FieldLabel>
+                  <Input id="sla-sim-model" value={simModel} onChange={(e) => setSimModel(e.target.value)} placeholder="gpt-4o" />
+                </Field>
                 <div className="flex items-end">
-                  <Button onClick={() => simulate.mutate()} isLoading={simulate.isPending} disabled={!simPolicyId}>
+                  <Button onClick={() => simulate.mutate()} disabled={simulate.isPending || !simPolicyId}>
+                    {simulate.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                     Simulate
                   </Button>
                 </div>

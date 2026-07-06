@@ -1,7 +1,7 @@
 import { useLocation, useSearch } from "wouter";
 import { Mail } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 export default function Auth() {
   const { user } = useAuth();
@@ -73,8 +73,8 @@ export default function Auth() {
           <div className="text-center pt-2">
             <Button
               type="button"
-              design="ghost"
-              size="small"
+              variant="ghost"
+              size="sm"
               onClick={() => setLocation(isSignInMode ? "/auth?mode=signup" : "/auth?mode=signin")}
               className="h-auto px-0 font-normal text-sm text-muted-foreground hover:text-foreground"
             >

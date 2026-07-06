@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowUpRight, Check, Copy, Terminal, Code2 } from "lucide-react";
-import { Button, IconButton } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { TextInput } from "@/components/text-input";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { apiUrl } from "@/lib/utils";
 
 type Step = "account" | "workspace" | "apikey";
@@ -128,11 +129,9 @@ export default function Register() {
         <div className="rounded-xl border border-border bg-card p-8">
           {step === "account" && (
             <form onSubmit={handleCreateAccount} className="space-y-5">
-              <div>
-                <label htmlFor="name" className="mb-1.5 block text-sm font-medium">
-                  Name
-                </label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="name">Name</FieldLabel>
+                <Input
                   id="name"
                   type="text"
                   required
@@ -140,12 +139,10 @@ export default function Register() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
                 />
-              </div>
-              <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
-                  Email
-                </label>
-                <TextInput
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
                   id="email"
                   type="email"
                   required
@@ -153,12 +150,10 @@ export default function Register() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                 />
-              </div>
-              <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-                  Password
-                </label>
-                <TextInput
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Input
                   id="password"
                   type="password"
                   required
@@ -167,7 +162,7 @@ export default function Register() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
                 />
-              </div>
+              </Field>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? "Creating account..." : "Create account"}
@@ -177,11 +172,9 @@ export default function Register() {
 
           {step === "workspace" && (
             <form onSubmit={handleCreateWorkspace} className="space-y-5">
-              <div>
-                <label htmlFor="workspaceName" className="mb-1.5 block text-sm font-medium">
-                  Workspace Name
-                </label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="workspaceName">Workspace Name</FieldLabel>
+                <Input
                   id="workspaceName"
                   type="text"
                   required
@@ -189,7 +182,7 @@ export default function Register() {
                   onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="My Workspace"
                 />
-              </div>
+              </Field>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? "Creating workspace..." : "Create workspace"}
@@ -202,24 +195,24 @@ export default function Register() {
               <div className="rounded-xl border border-border bg-background p-4">
                 <div className="flex items-center gap-2">
                   <code className="flex-1 font-mono text-xs break-all">{createdKey}</code>
-                  <IconButton
-                    design="outline"
-                    size="small"
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
                     type="button"
                     aria-label="Copy API key"
                     onClick={() => copyToClipboard(createdKey)}
                     className="size-9"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                  </IconButton>
+                  </Button>
                 </div>
               </div>
 
               <div className="rounded-xl border border-border overflow-hidden">
                 <div className="flex border-b border-border">
                   <Button
-                    design={snippetTab === "sdk" ? "normal" : "ghost"}
-                    size="small"
+                    variant={snippetTab === "sdk" ? "default" : "ghost"}
+                    size="sm"
                     type="button"
                     onClick={() => setSnippetTab("sdk")}
                     className="h-auto px-4 py-2.5 gap-1.5"
@@ -228,8 +221,8 @@ export default function Register() {
                     SDK
                   </Button>
                   <Button
-                    design={snippetTab === "curl" ? "normal" : "ghost"}
-                    size="small"
+                    variant={snippetTab === "curl" ? "default" : "ghost"}
+                    size="sm"
                     type="button"
                     onClick={() => setSnippetTab("curl")}
                     className="h-auto px-4 py-2.5 gap-1.5"
@@ -258,8 +251,8 @@ console.log(reply.choices[0]?.message?.content ?? "No reply");`}</code>
                     )}
                   </pre>
                   <Button
-                    design="outline"
-                    size="small"
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => {
                       const code = snippetTab === "sdk"

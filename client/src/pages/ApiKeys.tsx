@@ -5,10 +5,10 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   Plus, Copy, Trash2, KeyRound, Code2, Check,
   Download, Package, Terminal,
-  ChevronDown, ChevronRight, Users,
+  ChevronDown, ChevronRight, Users, Loader2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Button, IconButton } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/utils";
 import { SettingsPage } from "@/components/SettingsPage";
 import { Tag } from "@/components/system";
@@ -233,11 +233,11 @@ export default function ApiKeys() {
       subtitle="Manage your API keys for accessing the gateway"
       actions={
         <div className="flex items-center gap-2">
-          <Button onClick={() => quickCreateKey.mutate()} isLoading={quickCreateKey.isPending}>
-            <Plus className="h-3.5 w-3.5" />
+          <Button onClick={() => quickCreateKey.mutate()} disabled={quickCreateKey.isPending}>
+            {quickCreateKey.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
             Quick Create Key
           </Button>
-          <Button design="outline" onClick={() => setLocation("/api-keys/create")}>
+          <Button variant="outline" onClick={() => setLocation("/api-keys/create")}>
             Advanced Create
           </Button>
         </div>
@@ -252,15 +252,16 @@ export default function ApiKeys() {
               <code className="flex-1 border border-border bg-background px-3 py-2 font-mono text-xs break-all" data-testid="text-new-api-key">
                 {showNewKey}
               </code>
-              <IconButton
+              <Button
                 type="button"
-                design="outline"
+                variant="outline"
+                size="icon-sm"
                 data-testid="button-copy-new-key"
                 onClick={() => copyToClipboard(showNewKey)}
                 className="size-9"
               >
                 <Copy className="h-3.5 w-3.5" />
-              </IconButton>
+              </Button>
             </div>
           </SettingsPage.Row>
         </SettingsPage.Section>
@@ -274,7 +275,7 @@ export default function ApiKeys() {
               <div key={group.groupId}>
                 <Button
                   type="button"
-                  design="ghost"
+                  variant="ghost"
                   onClick={() => {
                     const next = new Set(expandedGroups);
                     if (expanded) next.delete(group.groupId);
@@ -322,9 +323,10 @@ export default function ApiKeys() {
                               )}
                             </div>
                           </div>
-                          <IconButton
+                          <Button
                             type="button"
-                            design="ghost"
+                            variant="ghost"
+                            size="icon-sm"
                             onClick={() => {
                               if (confirm("Remove this member's key from the access token?")) {
                                 deleteKey.mutate(key.id);
@@ -333,7 +335,7 @@ export default function ApiKeys() {
                             className="hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </IconButton>
+                          </Button>
                         </div>
                       );
                     })}
@@ -376,9 +378,10 @@ export default function ApiKeys() {
                   )}
                 </div>
               </div>
-              <IconButton
+              <Button
                 type="button"
-                design="ghost"
+                variant="ghost"
+                size="icon-sm"
                 data-testid={`button-delete-key-${key.id}`}
                 onClick={() => {
                   if (confirm("Delete this API key? This cannot be undone.")) {
@@ -388,7 +391,7 @@ export default function ApiKeys() {
                 className="hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-              </IconButton>
+              </Button>
             </div>
           ))
         )}
@@ -405,20 +408,21 @@ export default function ApiKeys() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Button design="outline" size="xs" onClick={() => setLocation(`/api-keys/create?template=${tpl.id}`)}>
+                <Button variant="outline" size="sm" onClick={() => setLocation(`/api-keys/create?template=${tpl.id}`)}>
                   <Plus className="h-3 w-3" />
                   Use
                 </Button>
-                <IconButton
+                <Button
                   type="button"
-                  design="ghost"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => {
                     if (confirm(`Delete template "${tpl.name}"?`)) deleteTemplate.mutate(tpl.id);
                   }}
                   className="size-7 hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </IconButton>
+                </Button>
               </div>
             </div>
           ))}
@@ -431,8 +435,8 @@ export default function ApiKeys() {
             <div className="flex">
               <Button
                 type="button"
-                design={snippetTab === "quickstart" ? "normal" : "outline"}
-                size="small"
+                variant={snippetTab === "quickstart" ? "default" : "outline"}
+                size="sm"
                 onClick={() => setSnippetTab("quickstart")}
                 className="rounded-none px-4 py-2.5 h-auto gap-1.5"
               >
@@ -441,8 +445,8 @@ export default function ApiKeys() {
               </Button>
               <Button
                 type="button"
-                design={snippetTab === "full" ? "normal" : "outline"}
-                size="small"
+                variant={snippetTab === "full" ? "default" : "outline"}
+                size="sm"
                 onClick={() => setSnippetTab("full")}
                 className="rounded-none px-4 py-2.5 h-auto gap-1.5"
               >
@@ -451,8 +455,8 @@ export default function ApiKeys() {
               </Button>
               <Button
                 type="button"
-                design={snippetTab === "curl" ? "normal" : "outline"}
-                size="small"
+                variant={snippetTab === "curl" ? "default" : "outline"}
+                size="sm"
                 onClick={() => setSnippetTab("curl")}
                 className="rounded-none px-4 py-2.5 h-auto gap-1.5"
               >
@@ -483,8 +487,8 @@ export default function ApiKeys() {
               )}
               <Button
                 type="button"
-                design="outline"
-                size="small"
+                variant="outline"
+                size="sm"
                 onClick={copySnippet}
                 className="h-auto px-2 py-1 text-[11px] gap-1 [&>svg]:h-3 [&>svg]:w-3"
               >

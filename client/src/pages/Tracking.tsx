@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Search, Activity } from "lucide-react";
-import { TextInput } from "@/components/text-input";
+import { Input } from "@/components/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import {
@@ -50,12 +50,11 @@ export default function Tracking() {
               <PanelTitle>Request Traces</PanelTitle>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <TextInput
+                <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by model..."
-                  className="w-56 pl-8"
-                  size="sm"
+                  className="h-8 w-56 pl-8"
                 />
               </div>
             </PanelHeader>

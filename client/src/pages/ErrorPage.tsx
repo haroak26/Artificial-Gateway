@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import { ArrowLeft, RefreshCw } from "lucide-react";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 export function ErrorPage({
   code = "500",
@@ -27,7 +27,7 @@ export function ErrorPage({
           {message}
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
-          <Button design="outline" onClick={() => window.location.reload()}>
+          <Button variant="outline" onClick={() => window.location.reload()}>
             <RefreshCw className="h-3.5 w-3.5" />
             Try Again
           </Button>

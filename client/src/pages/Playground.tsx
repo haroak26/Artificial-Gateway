@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "wouter";
 import { Send, Plus, Trash2, MessageSquare } from "lucide-react";
-import { Button, IconButton } from "@/components/button";
-import { Textarea } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { apiUrl } from "@/lib/utils";
 
 type Message = {
@@ -199,8 +199,8 @@ export default function Playground() {
         {/* Conversation sidebar */}
         <div className="w-64 border-r shrink-0 p-3 flex flex-col">
           <Button
-            design="outline"
-            size="small"
+            variant="outline"
+            size="sm"
             onClick={() => createConversation.mutate()}
             className="mb-3 h-auto rounded-lg border-dashed border-foreground/20 px-3 py-2 text-[13px] text-muted-foreground hover:border-foreground/20 hover:text-foreground"
           >
@@ -224,8 +224,9 @@ export default function Playground() {
               >
                 <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate flex-1">{conv.title}</span>
-                <IconButton
-                  design="ghost"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label="Delete conversation"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -234,7 +235,7 @@ export default function Playground() {
                   className="h-auto w-auto p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-transparent hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
-                </IconButton>
+                </Button>
               </div>
             ))}
           </div>
@@ -298,7 +299,6 @@ export default function Playground() {
                 className="flex-1 rounded-xl text-[13px] resize-none"
               />
               <Button
-                design="normal"
                 onClick={sendMessage}
                 disabled={!input.trim() || isStreaming}
                 className="h-9 w-9 px-0 rounded-xl bg-brand text-brand-foreground hover:bg-brand hover:opacity-90 active:bg-brand disabled:opacity-30 transition-opacity"

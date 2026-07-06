@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Mail, Crown, Copy, Trash2, UserPlus, X, Clock } from "lucide-react";
+import { Mail, Crown, Copy, Trash2, UserPlus, X, Clock, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
-import { TextInput } from "@/components/text-input";
-import { Button, IconButton } from "@/components/button";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/utils";
 import { SettingsPage } from "@/components/SettingsPage";
 import { Tag } from "@/components/system";
@@ -150,7 +150,7 @@ export default function Team() {
         <SettingsPage.Section title="Invite Member" description="Send an invite to join your workspace">
           <SettingsPage.Row label="" stack>
             <div className="flex flex-col gap-2.5 md:flex-row md:items-center w-full">
-              <TextInput
+              <Input
                 type="email"
                 placeholder="colleague@company.com"
                 className="flex-1"
@@ -168,10 +168,9 @@ export default function Team() {
               </Select>
               <Button
                 onClick={() => sendInvite.mutate()}
-                isLoading={sendInvite.isPending}
-                disabled={!inviteEmail}
+                disabled={sendInvite.isPending || !inviteEmail}
               >
-                <UserPlus className="h-3.5 w-3.5" />
+                {sendInvite.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
                 {sendInvite.isPending ? "Sending..." : "Send Invite"}
               </Button>
             </div>
@@ -179,9 +178,10 @@ export default function Team() {
           {copiedLink && (
             <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
               <code className="flex-1 truncate text-xs text-muted-foreground">{copiedLink}</code>
-              <IconButton
+              <Button
                 type="button"
-                design="ghost"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => {
                   navigator.clipboard.writeText(copiedLink);
                   toast({ title: "Link copied" });
@@ -189,7 +189,7 @@ export default function Team() {
                 className="hover:bg-transparent"
               >
                 <Copy className="h-3.5 w-3.5" />
-              </IconButton>
+              </Button>
             </div>
           )}
         </SettingsPage.Section>
@@ -218,14 +218,15 @@ export default function Team() {
                   </div>
                 </div>
                 {isAdmin && (
-                  <IconButton
+                  <Button
                     type="button"
-                    design="ghost"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={() => revokeInvite.mutate(inv.id)}
                     className="size-7 hover:bg-destructive/10 hover:text-destructive"
                   >
                     <X className="h-3.5 w-3.5" />
-                  </IconButton>
+                  </Button>
                 )}
               </div>
             );
@@ -273,9 +274,10 @@ export default function Team() {
                   <Tag variant="solid">{m.role}</Tag>
                 )}
                 {isAdmin && m.role !== "owner" && (
-                  <IconButton
+                  <Button
                     type="button"
-                    design="ghost"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={() => {
                       if (window.confirm(`Remove ${m.displayName || m.username} from this workspace?`)) {
                         removeMember.mutate(m.id);
@@ -284,7 +286,7 @@ export default function Team() {
                     className="size-7 hover:bg-destructive/10 hover:text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </IconButton>
+                  </Button>
                 )}
               </div>
             </div>

@@ -12,7 +12,7 @@ import {
   PanelBody,
   Stat,
 } from "@/components/system";
-import { Button, IconButton } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -53,7 +53,7 @@ export default function Cache() {
         subtitle="Response caching by semantic similarity — reduce costs and latency"
         width="full"
         actions={
-          <Button design="outline" size="xs" onClick={() => clearCache.mutate(undefined)} disabled={clearCache.isPending || !stats?.totalEntries}>
+          <Button variant="outline" size="sm" onClick={() => clearCache.mutate(undefined)} disabled={clearCache.isPending || !stats?.totalEntries}>
             <Trash2 className="h-3 w-3" />
             Clear All
                 </Button>
@@ -89,7 +89,7 @@ export default function Cache() {
             <PanelHeader>
               <PanelTitle>Entries by Model</PanelTitle>
               {entriesByModel.length > 0 && (
-                <Button design="outline" size="xs" onClick={() => {
+                <Button variant="outline" size="sm" onClick={() => {
                   const model = window.prompt("Model name to clear (leave empty for all):");
                   if (model !== null) clearCache.mutate(model || undefined);
                 }}>
@@ -134,8 +134,9 @@ export default function Cache() {
                             </div>
                           </td>
                           <td className="px-5 py-3">
-                            <IconButton
-                              design="ghost"
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
                               type="button"
                               aria-label="Clear cache for this model"
                               title="Clear cache for this model"
@@ -144,7 +145,7 @@ export default function Cache() {
                               className="disabled:opacity-40"
                             >
                               <Trash2 className="h-3 w-3" />
-                            </IconButton>
+                            </Button>
                           </td>
                         </tr>
                       );

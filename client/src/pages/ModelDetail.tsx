@@ -12,7 +12,7 @@ import {
   Zap,
   BarChart3,
 } from "lucide-react";
-import { Button, IconButton } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useConfig } from "@/hooks/use-config";
 import {
@@ -149,7 +149,7 @@ export default function ModelDetail() {
           </Link>
         }
         actions={
-          <Button asChild disabled={!model.isEnabled} size="xs">
+          <Button asChild size="sm">
             <Link href="/home">
               Use in Playground
               <Terminal className="h-4 w-4" />
@@ -179,14 +179,15 @@ export default function ModelDetail() {
                   title="cURL"
                   icon={<Terminal className="h-3.5 w-3.5" />}
                   action={
-                    <IconButton
-                      design="ghost"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       title="Copy"
                       aria-label="Copy"
                     >
                       <Copy className="h-3.5 w-3.5" />
-                    </IconButton>
+                    </Button>
                   }
                   code={curlCode}
                 />

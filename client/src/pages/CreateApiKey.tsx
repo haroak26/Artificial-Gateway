@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useLocation } from "wouter";
-import { ArrowLeft, Plus, Trash2, Check, Copy, Users } from "lucide-react";
-import { TextInput } from "@/components/text-input";
-import { Button, IconButton } from "@/components/button";
+import { ArrowLeft, Plus, Trash2, Check, Copy, Users, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -228,14 +229,15 @@ export default function CreateApiKey() {
         subtitle="Configure a new credential with granular controls"
         width="full"
         back={
-          <IconButton
+          <Button
             type="button"
-            design="ghost"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setLocation("/api-keys")}
             className="[&>svg]:h-4 [&>svg]:w-4"
           >
             <ArrowLeft className="h-4 w-4" />
-          </IconButton>
+          </Button>
         }
       />
 
@@ -250,16 +252,17 @@ export default function CreateApiKey() {
               </PanelDescription>
             </PanelHeader>
             <PanelBody className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground">Name</label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="cak-name">Name</FieldLabel>
+                <Input
+                  id="cak-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="My API Key"
                 />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground">Environment</label>
+              </Field>
+              <Field>
+                <FieldLabel>Environment</FieldLabel>
                 <Select value={environment} onValueChange={(v: "development" | "production") => setEnvironment(v)}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -269,7 +272,7 @@ export default function CreateApiKey() {
                     <SelectItem value="production">Production</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
               {memberConfigs.length > 0 && (
                 <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
@@ -297,8 +300,8 @@ export default function CreateApiKey() {
                 <div className="flex flex-wrap gap-1.5">
                   <Button
                     type="button"
-                    design={selectedProviderIds.length === enabledProviders.length ? "normal" : "outline"}
-                    size="small"
+                    variant={selectedProviderIds.length === enabledProviders.length ? "default" : "outline"}
+                    size="sm"
                     onClick={() => setSelectedProviderIds(
                       selectedProviderIds.length === enabledProviders.length ? [] : enabledProviders.map((p) => p.id)
                     )}
@@ -310,8 +313,8 @@ export default function CreateApiKey() {
                     <Button
                       key={p.id}
                       type="button"
-                      design={selectedProviderIds.includes(p.id) ? "normal" : "outline"}
-                      size="small"
+                      variant={selectedProviderIds.includes(p.id) ? "default" : "outline"}
+                      size="sm"
                       onClick={() => toggleProvider(p.id)}
                       className="h-auto px-2 py-0.5 text-[11px] rounded"
                     >
@@ -329,8 +332,8 @@ export default function CreateApiKey() {
                       <div className="flex flex-wrap gap-1.5">
                         <Button
                           type="button"
-                          design={group.models.every((m) => selectedModelIds.includes(m.id)) ? "normal" : "outline"}
-                          size="small"
+                          variant={group.models.every((m) => selectedModelIds.includes(m.id)) ? "default" : "outline"}
+                          size="sm"
                           onClick={() => {
                             const allGroupModelIds = group.models.map((m) => m.id);
                             const allSelected = allGroupModelIds.every((id) => selectedModelIds.includes(id));
@@ -348,8 +351,8 @@ export default function CreateApiKey() {
                           <Button
                             key={md.id}
                             type="button"
-                            design={selectedModelIds.includes(md.id) ? "normal" : "outline"}
-                            size="small"
+                            variant={selectedModelIds.includes(md.id) ? "default" : "outline"}
+                            size="sm"
                             onClick={() => toggleModel(md.id)}
                             className="h-auto px-2 py-0.5 text-[11px] rounded"
                           >
@@ -376,9 +379,10 @@ export default function CreateApiKey() {
             </PanelHeader>
             <PanelBody className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Soft Cap ($)</label>
-                  <TextInput
+                <Field>
+                  <FieldLabel htmlFor="cak-soft-cap">Soft Cap ($)</FieldLabel>
+                  <Input
+                    id="cak-soft-cap"
                     type="number"
                     value={softCap}
                     onChange={(e) => setSoftCap(e.target.value)}
@@ -386,11 +390,12 @@ export default function CreateApiKey() {
                     min="0"
                     step="0.01"
                   />
-                  <p className="mt-1 text-[11px] text-muted-foreground">Sends an alert when usage reaches this amount</p>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Hard Cap ($)</label>
-                  <TextInput
+                  <FieldDescription>Sends an alert when usage reaches this amount</FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="cak-hard-cap">Hard Cap ($)</FieldLabel>
+                  <Input
+                    id="cak-hard-cap"
                     type="number"
                     value={hardCap}
                     onChange={(e) => setHardCap(e.target.value)}
@@ -398,8 +403,8 @@ export default function CreateApiKey() {
                     min="0"
                     step="0.01"
                   />
-                  <p className="mt-1 text-[11px] text-muted-foreground">Disables the key when usage reaches this amount</p>
-                </div>
+                  <FieldDescription>Disables the key when usage reaches this amount</FieldDescription>
+                </Field>
               </div>
               {memberConfigs.length > 0 && (
                 <div className="rounded-md border border-border divide-y divide-border">
@@ -407,8 +412,8 @@ export default function CreateApiKey() {
                     <span className="text-xs font-medium text-foreground">Budget Mode:</span>
                     <Button
                       type="button"
-                      design={budgetMode === "allocated" ? "normal" : "outline"}
-                      size="small"
+                      variant={budgetMode === "allocated" ? "default" : "outline"}
+                      size="sm"
                       onClick={() => setBudgetMode("allocated")}
                       className="h-auto px-2.5 py-1 text-[11px] rounded"
                     >
@@ -416,8 +421,8 @@ export default function CreateApiKey() {
                     </Button>
                     <Button
                       type="button"
-                      design={budgetMode === "pool" ? "normal" : "outline"}
-                      size="small"
+                      variant={budgetMode === "pool" ? "default" : "outline"}
+                      size="sm"
                       onClick={() => setBudgetMode("pool")}
                       className="h-auto px-2.5 py-1 text-[11px] rounded"
                     >
@@ -461,8 +466,8 @@ export default function CreateApiKey() {
                     <Button
                       key={m.id}
                       type="button"
-                      design="outline"
-                      size="small"
+                      variant="outline"
+                      size="sm"
                       onClick={() => addMember(m)}
                       className="h-auto px-3 py-1.5 text-xs gap-1.5 [&>svg]:h-3 [&>svg]:w-3"
                     >
@@ -492,40 +497,43 @@ export default function CreateApiKey() {
                             <p className="text-sm font-medium">{mc.username}</p>
                             <p className="text-xs text-muted-foreground">{mc.email}</p>
                           </div>
-                          <IconButton
+                          <Button
                             type="button"
-                            design="ghost"
+                            variant="ghost"
+                            size="icon-sm"
                             onClick={() => removeMember(mc.userId)}
                             className="size-7 hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </IconButton>
+                          </Button>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <div>
-                            <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Soft Cap ($)</label>
-                            <TextInput
+                          <Field>
+                            <FieldLabel htmlFor={`cak-member-soft-${mc.userId}`}>Soft Cap ($)</FieldLabel>
+                            <Input
+                              id={`cak-member-soft-${mc.userId}`}
                               type="number"
-                              size="sm"
                               value={mc.softCap}
                               onChange={(e) => updateMember(mc.userId, "softCap", e.target.value)}
                               placeholder={softCap || "No limit"}
                               min="0"
                               step="0.01"
+                              className="h-8"
                             />
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Hard Cap ($)</label>
-                            <TextInput
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor={`cak-member-hard-${mc.userId}`}>Hard Cap ($)</FieldLabel>
+                            <Input
+                              id={`cak-member-hard-${mc.userId}`}
                               type="number"
-                              size="sm"
                               value={mc.hardCap}
                               onChange={(e) => updateMember(mc.userId, "hardCap", e.target.value)}
                               placeholder={hardCap || "No limit"}
                               min="0"
                               step="0.01"
+                              className="h-8"
                             />
-                          </div>
+                          </Field>
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Allowed Providers</label>
@@ -534,8 +542,8 @@ export default function CreateApiKey() {
                                 <Button
                                   key={p.id}
                                   type="button"
-                                  design={mc.allowedProviderIds.includes(p.id) ? "normal" : "outline"}
-                                  size="small"
+                                  variant={mc.allowedProviderIds.includes(p.id) ? "default" : "outline"}
+                                  size="sm"
                                   onClick={() => {
                                     const current = mc.allowedProviderIds;
                                     updateMember(
@@ -561,8 +569,8 @@ export default function CreateApiKey() {
                                     <Button
                                       key={md.id}
                                       type="button"
-                                      design={mc.allowedModelIds.includes(md.id) ? "normal" : "outline"}
-                                      size="small"
+                                      variant={mc.allowedModelIds.includes(md.id) ? "default" : "outline"}
+                                      size="sm"
                                       onClick={() => {
                                         const current = mc.allowedModelIds;
                                         updateMember(
@@ -598,32 +606,35 @@ export default function CreateApiKey() {
               </PanelDescription>
             </PanelHeader>
             <PanelBody className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground">Expires At</label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="cak-expires-at">Expires At</FieldLabel>
+                <Input
+                  id="cak-expires-at"
                   type="datetime-local"
                   value={expiresAt}
                   onChange={(e) => setExpiresAt(e.target.value)}
                 />
-                <p className="mt-1 text-[11px] text-muted-foreground">Leave empty for no expiry</p>
-              </div>
+                <FieldDescription>Leave empty for no expiry</FieldDescription>
+              </Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Allow From</label>
-                  <TextInput
+                <Field>
+                  <FieldLabel htmlFor="cak-allow-from">Allow From</FieldLabel>
+                  <Input
+                    id="cak-allow-from"
                     type="time"
                     value={timeWindowStart}
                     onChange={(e) => setTimeWindowStart(e.target.value)}
                   />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">Allow Until</label>
-                  <TextInput
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="cak-allow-until">Allow Until</FieldLabel>
+                  <Input
+                    id="cak-allow-until"
                     type="time"
                     value={timeWindowEnd}
                     onChange={(e) => setTimeWindowEnd(e.target.value)}
                   />
-                </div>
+                </Field>
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-foreground">Allowed Days</label>
@@ -632,8 +643,8 @@ export default function CreateApiKey() {
                     <Button
                       key={label}
                       type="button"
-                      design={timeWindowDays & dayBits[i] ? "normal" : "outline"}
-                      size="small"
+                      variant={timeWindowDays & dayBits[i] ? "default" : "outline"}
+                      size="sm"
                       onClick={() => toggleDay(dayBits[i])}
                       className="h-auto px-2.5 py-1 text-[11px] rounded"
                     >
@@ -654,27 +665,29 @@ export default function CreateApiKey() {
               </PanelDescription>
             </PanelHeader>
             <PanelBody className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground">Webhook URL</label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="cak-webhook-url">Webhook URL</FieldLabel>
+                <Input
+                  id="cak-webhook-url"
                   type="url"
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
                   placeholder="https://hooks.example.com/budget-alerts"
                 />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground">Webhook Secret</label>
-                <TextInput
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="cak-webhook-secret">Webhook Secret</FieldLabel>
+                <Input
+                  id="cak-webhook-secret"
                   type="password"
                   value={webhookSecret}
                   onChange={(e) => setWebhookSecret(e.target.value)}
                   placeholder="Optional secret for verification"
                 />
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <FieldDescription>
                   Sent as X-Webhook-Secret header. Fire at 50%, 75%, 90%, and 100% of hard cap.
-                </p>
-              </div>
+                </FieldDescription>
+              </Field>
             </PanelBody>
           </Panel>
 
@@ -687,8 +700,8 @@ export default function CreateApiKey() {
               </PanelDescription>
             </PanelHeader>
             <PanelBody>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground">Rotation Period</label>
+              <Field>
+                <FieldLabel>Rotation Period</FieldLabel>
                 <Select value={rotationPeriodDays} onValueChange={setRotationPeriodDays}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="No auto-rotation" />
@@ -700,10 +713,10 @@ export default function CreateApiKey() {
                     <SelectItem value="90">Every 90 days</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <FieldDescription>
                   New key is auto-generated before expiry. Old key enters a grace period.
-                </p>
-              </div>
+                </FieldDescription>
+              </Field>
             </PanelBody>
           </Panel>
 
@@ -729,25 +742,29 @@ export default function CreateApiKey() {
                 </label>
               </div>
               {saveTemplate && (
-                <TextInput
-                  value={templateName}
-                  onChange={(e) => setTemplateName(e.target.value)}
-                  placeholder="Template name (e.g., Production Frontend)"
-                  className="mt-3"
-                />
+                <Field className="mt-3">
+                  <FieldLabel htmlFor="cak-template-name">Template name</FieldLabel>
+                  <Input
+                    id="cak-template-name"
+                    value={templateName}
+                    onChange={(e) => setTemplateName(e.target.value)}
+                    placeholder="Template name (e.g., Production Frontend)"
+                  />
+                </Field>
               )}
             </PanelBody>
           </Panel>
 
           {/* Submit */}
           <div className="flex items-center justify-end gap-3 pb-8">
-            <Button design="outline" onClick={() => setLocation("/api-keys")}>
+            <Button variant="outline" onClick={() => setLocation("/api-keys")}>
               Cancel
             </Button>
             <Button
               onClick={() => createKey.mutate()}
-              isLoading={createKey.isPending}
+              disabled={createKey.isPending}
             >
+              {createKey.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {createKey.isPending
                 ? "Creating..."
                 : memberConfigs.length > 0

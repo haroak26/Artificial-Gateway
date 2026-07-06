@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useLogin } from "@/hooks/use-user";
-import { Button } from "@/components/button";
-import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 
 export default function Login() {
   const [, navigate] = useLocation();
@@ -36,11 +37,9 @@ export default function Login() {
 
         <div className="rounded-xl border border-border bg-card p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-medium">
-                Username or email
-              </label>
-              <TextInput
+            <Field>
+              <FieldLabel htmlFor="username">Username or email</FieldLabel>
+              <Input
                 id="username"
                 type="text"
                 value={username}
@@ -48,19 +47,17 @@ export default function Login() {
                 placeholder="you@example.com"
                 autoFocus
               />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-                Password
-              </label>
-              <TextInput
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
               />
-            </div>
+            </Field>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={login.isPending}>
               {login.isPending ? "Signing in..." : "Sign in"}

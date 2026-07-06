@@ -1,12 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
-import { AlertTriangle, CheckCircle, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle, Loader2, RefreshCw } from "lucide-react";
 import { apiUrl } from "@/lib/utils";
 import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
 } from "@/components/system";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 
 const severityColors: Record<string, string> = {
   critical: "bg-red-100 text-red-800 border-red-200",
@@ -63,8 +63,8 @@ export default function Anomalies() {
         subtitle="Detect unusual usage patterns and cost spikes"
         width="full"
         actions={
-          <Button design="outline" onClick={() => runNow.mutate()} isLoading={runNow.isPending}>
-            <RefreshCw className="h-3.5 w-3.5" />
+          <Button variant="outline" onClick={() => runNow.mutate()} disabled={runNow.isPending}>
+            {runNow.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
             {runNow.isPending ? "Scanning..." : "Run Check"}
                     </Button>
         }
@@ -101,7 +101,7 @@ export default function Anomalies() {
                         </div>
                       </div>
                     </div>
-                    <Button design="outline" size="xs" onClick={() => acknowledgeAlert.mutate(alert.id)}>
+                    <Button variant="outline" size="sm" onClick={() => acknowledgeAlert.mutate(alert.id)}>
                       <CheckCircle className="h-3 w-3" />
                       Acknowledge
           </Button>

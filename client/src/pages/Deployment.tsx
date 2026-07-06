@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Check, Server, Shield, Key, Trash2, Plus, RefreshCw } from "lucide-react";
+import { Copy, Check, Server, Shield, Key, Trash2, Plus, RefreshCw, Loader2 } from "lucide-react";
 import { apiUrl } from "@/lib/utils";
 import {
   Container, Section, PageHeader, Panel, PanelHeader, PanelTitle, PanelDescription, PanelBody, Tag,
 } from "@/components/system";
-import { TextInput } from "@/components/text-input";
-import { Button, IconButton } from "@/components/button";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 const DEPLOY_COMMANDS = {
   docker: `docker run -d -p 5000:5000 \\
@@ -145,8 +145,8 @@ export default function Deployment() {
             {(["deploy", "byok", "instances"] as const).map((t) => (
               <Button
                 key={t}
-                design={tab === t ? "secondary" : "ghost"}
-                size="small"
+                variant={tab === t ? "secondary" : "ghost"}
+                size="sm"
                 type="button"
                 onClick={() => setTab(t)}
                 className={`h-auto py-1.5 rounded-t-md rounded-b-none ${
@@ -181,15 +181,16 @@ export default function Deployment() {
                     <pre className="bg-muted rounded-md p-4 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
                       {DEPLOY_COMMANDS.docker}
                     </pre>
-                    <IconButton
-                      design="ghost"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       aria-label="Copy docker command"
                       onClick={() => copyToClipboard(DEPLOY_COMMANDS.docker, "docker")}
                       className="absolute top-2 right-2 h-auto w-auto p-1.5 hover:bg-background"
                     >
                       {copied === "docker" ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                    </IconButton>
+                    </Button>
                   </div>
                 </PanelBody>
               </Panel>
@@ -206,15 +207,16 @@ export default function Deployment() {
                     <pre className="bg-muted rounded-md p-4 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
                       {DEPLOY_COMMANDS.compose}
                     </pre>
-                    <IconButton
-                      design="ghost"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       aria-label="Copy compose command"
                       onClick={() => copyToClipboard(DEPLOY_COMMANDS.compose, "compose")}
                       className="absolute top-2 right-2 h-auto w-auto p-1.5 hover:bg-background"
                     >
                       {copied === "compose" ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                    </IconButton>
+                    </Button>
                   </div>
                 </PanelBody>
               </Panel>
@@ -238,15 +240,16 @@ export default function Deployment() {
                       </div>
                       <div className="shrink-0 text-right">
                         <code className="text-xs text-muted-foreground">{ev.default}</code>
-                        <IconButton
-                          design="ghost"
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           type="button"
                           aria-label={`Copy ${ev.key}`}
                           onClick={() => copyToClipboard(ev.key, ev.key)}
                           className="ml-2 h-auto w-auto p-0 hover:bg-transparent"
                         >
                           <Copy className="h-3 w-3 inline" />
-                        </IconButton>
+                        </Button>
                       </div>
                     </div>
                   ))}
@@ -286,8 +289,8 @@ export default function Deployment() {
                           </div>
                         </div>
                       </div>
-                      <Button design="outline" size="xs" onClick={() => testProvider.mutate(p.id)} isLoading={testProvider.isPending}>
-                        <RefreshCw className="h-3 w-3" />
+                      <Button variant="outline" size="sm" onClick={() => testProvider.mutate(p.id)} disabled={testProvider.isPending}>
+                        {testProvider.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
                         Test
                       </Button>
                     </div>
@@ -308,20 +311,20 @@ export default function Deployment() {
                 </PanelHeader>
                 <PanelBody>
                   <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
-                    <TextInput
+                    <Input
                       value={newInstanceName}
                       onChange={(e) => setNewInstanceName(e.target.value)}
                       placeholder="Production EU"
                       className="flex-1"
                     />
-                    <TextInput
+                    <Input
                       value={newInstanceUrl}
                       onChange={(e) => setNewInstanceUrl(e.target.value)}
                       placeholder="https://gateway.mycompany.com"
                       className="flex-[2]"
                     />
-                    <Button onClick={() => registerInstance.mutate()} isLoading={registerInstance.isPending} disabled={!newInstanceName || !newInstanceUrl}>
-                      <Plus className="h-3.5 w-3.5" />
+                    <Button onClick={() => registerInstance.mutate()} disabled={registerInstance.isPending || !newInstanceName || !newInstanceUrl}>
+                      {registerInstance.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                       Register
                     </Button>
                   </div>
@@ -349,15 +352,16 @@ export default function Deployment() {
                             </span>
                           )}
                         </div>
-                        <IconButton
-                          design="ghost"
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           type="button"
                           aria-label="Remove instance"
                           onClick={() => { if (confirm("Remove this instance?")) deleteInstance.mutate(inst.id); }}
                           className="size-7 hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </IconButton>
+                        </Button>
                       </div>
                     ))}
                   </div>

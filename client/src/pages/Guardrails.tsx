@@ -18,8 +18,8 @@ import {
 } from "lucide-react";
 import { apiUrl } from "@/lib/utils";
 import { SettingsPage } from "@/components/SettingsPage";
-import { Button, IconButton } from "@/components/button";
-import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 
 import {
@@ -404,13 +404,12 @@ export default function Guardrails() {
           <SettingsPage.Section title="Keyword Blocklist" description="Terms and topics to block or flag across all detection types">
             <SettingsPage.Row label="" stack>
               <div className="flex items-center gap-2 w-full">
-                <TextInput
+                <Input
                   type="text"
                   value={newTerm}
                   onChange={(e) => setNewTerm(e.target.value)}
                   placeholder="Term to block..."
-                  size="small"
-                  className="flex-1"
+                  className="h-8 flex-1"
                   onKeyDown={(e) => e.key === "Enter" && addBlocklistTerm()}
                 />
                 <select
@@ -424,7 +423,7 @@ export default function Guardrails() {
                   <option value="violence">Violence</option>
                   <option value="legal">Legal</option>
                 </select>
-                <Button design="outline" size="xs" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
+                <Button variant="outline" size="sm" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
                   <Plus className="h-3.5 w-3.5" />
                   Add
                 </Button>
@@ -442,15 +441,16 @@ export default function Guardrails() {
                         {entry.category}
                       </span>
                     </div>
-                    <IconButton
-                      design="ghost"
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       aria-label="Remove term"
                       onClick={() => removeBlocklistTerm(entry.id)}
                       className="hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </IconButton>
+                    </Button>
                   </div>
                 ))}
               </div>

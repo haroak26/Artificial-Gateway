@@ -32,8 +32,9 @@ import {
   PanelBody,
   Tag,
 } from "@/components/system";
-import { Button, IconButton } from "@/components/button";
-import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { TinySwitch } from "@/components/ui/tiny-switch";
 import {
   Select,
@@ -468,7 +469,7 @@ export default function Firewall() {
                         Define your own regex patterns for custom threat detection
                       </PanelDescription>
                     </div>
-                    <Button design="outline" size="xs" onClick={() => setShowNewRule(true)}>
+                    <Button variant="outline" size="sm" onClick={() => setShowNewRule(true)}>
                       <Plus className="h-3.5 w-3.5" />
                       Add Rule
                     </Button>
@@ -480,31 +481,28 @@ export default function Firewall() {
                   <div className="border-b border-border px-5 py-4">
                     <div className="space-y-3">
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                        <div>
-                          <label className="block text-xs font-medium text-foreground mb-1">
-                            Rule Name
-                          </label>
-                          <TextInput
+                        <Field>
+                          <FieldLabel htmlFor="fw-rule-name">Rule Name</FieldLabel>
+                          <Input
+                            id="fw-rule-name"
                             type="text"
-                            size="small"
                             value={newRuleName}
                             onChange={(e) => setNewRuleName(e.target.value)}
                             placeholder="e.g., Slack token pattern"
+                            className="h-8"
                           />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-foreground mb-1">
-                            Regex Pattern
-                          </label>
-                          <TextInput
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="fw-rule-pattern">Regex Pattern</FieldLabel>
+                          <Input
+                            id="fw-rule-pattern"
                             type="text"
-                            size="small"
                             value={newRulePattern}
                             onChange={(e) => setNewRulePattern(e.target.value)}
                             placeholder="e.g., xox[baprs]-[A-Za-z0-9]{10,}"
-                            className="font-mono"
+                            className="h-8 font-mono"
                           />
-                        </div>
+                        </Field>
                       </div>
                       {ruleError && (
                         <p className="text-[11px] text-destructive">{ruleError}</p>
@@ -543,13 +541,13 @@ export default function Firewall() {
                           </select>
                         </div>
                         <div className="ml-auto flex items-center gap-2">
-                          <Button design="outline" size="xs" onClick={() => {
+                          <Button variant="outline" size="sm" onClick={() => {
                             setShowNewRule(false);
                             setRuleError("");
                           }}>
                             Cancel
                           </Button>
-                            <Button size="xs" onClick={addRule}>
+                            <Button size="sm" onClick={addRule}>
                             Save Rule
                           </Button>
                         </div>
@@ -587,15 +585,16 @@ export default function Firewall() {
                               {rule.pattern}
                             </code>
                           </div>
-                          <IconButton
-                            design="ghost"
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
                             type="button"
                             aria-label="Remove rule"
                             onClick={() => removeRule(rule.id)}
                             className="ml-2 size-7 hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </IconButton>
+                          </Button>
                         </div>
                       ))}
                     </div>
@@ -613,13 +612,12 @@ export default function Firewall() {
                 </PanelHeader>
                 <PanelBody>
                   <div className="flex items-center gap-2 mb-4">
-                    <TextInput
+                    <Input
                       type="text"
-                      size="small"
                       value={newTerm}
                       onChange={(e) => setNewTerm(e.target.value)}
                       placeholder="Term to block..."
-                      className="flex-1"
+                      className="h-8 flex-1"
                       onKeyDown={(e) => e.key === "Enter" && addBlocklistTerm()}
                     />
                     <select
@@ -633,7 +631,7 @@ export default function Firewall() {
                       <option value="violence">Violence</option>
                       <option value="legal">Legal</option>
                     </select>
-                    <Button design="outline" size="xs" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
+                    <Button variant="outline" size="sm" onClick={addBlocklistTerm} disabled={!newTerm.trim()}>
                       <Plus className="h-3.5 w-3.5" />
                       Add
                     </Button>
@@ -655,15 +653,16 @@ export default function Firewall() {
                               {entry.category}
                             </span>
                           </div>
-                          <IconButton
-                            design="ghost"
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
                             type="button"
                             aria-label="Remove term"
                             onClick={() => removeBlocklistTerm(entry.id)}
                             className="size-7 hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </IconButton>
+                          </Button>
                         </div>
                       ))}
                     </div>
@@ -698,7 +697,7 @@ export default function Firewall() {
                       <p className="text-[11px] text-muted-foreground">
                         This will not send the prompt to any provider
                       </p>
-                      <Button size="xs" onClick={runTest} disabled={!testPrompt.trim() || testLoading} isLoading={testLoading}>
+                      <Button size="sm" onClick={runTest} disabled={!testPrompt.trim() || testLoading}>
                         {testLoading ? (
                           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                         ) : (
@@ -857,20 +856,19 @@ export default function Firewall() {
                     </div>
                     {cfg.llmSecondaryEnabled && (
                       <div className="space-y-3">
-                        <div>
-                          <label className="block text-xs text-muted-foreground mb-1">
-                            Judge model (leave empty for auto-select)
-                          </label>
-                          <TextInput
+                        <Field>
+                          <FieldLabel htmlFor="fw-judge-model">Judge model (leave empty for auto-select)</FieldLabel>
+                          <Input
+                            id="fw-judge-model"
                             type="text"
-                            size="small"
                             value={cfg.llmJudgeModel ?? ""}
                             onChange={(e) =>
                               toggleAdvanced("llmJudgeModel", e.target.value)
                             }
                             placeholder="e.g., gpt-4o-mini"
+                            className="h-8"
                           />
-                        </div>
+                        </Field>
                         <div>
                           <label className="block text-xs text-muted-foreground mb-1">
                             Custom judge prompt (optional)
@@ -966,15 +964,16 @@ export default function Firewall() {
                         <option value="code_leak">Code Leak</option>
                         <option value="topic_policy">Topic Policy</option>
                       </select>
-                      <IconButton
-                        design="ghost"
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         type="button"
                         aria-label="Refresh audit log"
                         onClick={() => refetchAudit()}
                         className="size-7"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                      </IconButton>
+                      </Button>
                     </div>
                   </div>
                 </PanelHeader>

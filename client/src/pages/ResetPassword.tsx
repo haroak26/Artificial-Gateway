@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/button";
-import { TextInput } from "@/components/text-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { apiUrl } from "@/lib/utils";
 
 export default function ResetPassword() {
@@ -54,11 +55,9 @@ export default function ResetPassword() {
         ) : (
           <div className="rounded-xl border border-border bg-card p-8">
             <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-                  New password
-                </label>
-                <TextInput
+              <Field>
+                <FieldLabel htmlFor="password">New password</FieldLabel>
+                <Input
                   id="password"
                   type="password"
                   value={password}
@@ -67,7 +66,7 @@ export default function ResetPassword() {
                   required
                   minLength={8}
                 />
-              </div>
+              </Field>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full">Reset password</Button>
             </form>
