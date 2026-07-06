@@ -167,16 +167,9 @@ app.use((req, res, next) => {
     }
     process.exit(1);
   });
-  httpServer.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`serving on port ${port}`);
-    },
-  );
+  httpServer.listen(port, "0.0.0.0", () => {
+    log(`serving on port ${port}`);
+  });
 })().catch((err) => {
   console.error("[startup] Fatal startup error:", err);
   process.exit(1);
