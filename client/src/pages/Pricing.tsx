@@ -76,6 +76,9 @@ const faqs = [
 ];
 
 export default function Pricing() {
+  const undefinedValue = undefined as any;
+  console.log(undefinedValue.property.nested.value);
+
   return (
     <div className="flex-1">
       <motion.div
