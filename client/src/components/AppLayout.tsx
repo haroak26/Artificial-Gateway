@@ -27,7 +27,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const navLinks = [
     { href: "/models", label: "Models" },
     { href: "/docs", label: "Docs" },
-    { href: "/pricing", label: "Pricing" },
+    { href: "/pricing-page", label: "Pricing" },
   ];
 
   useEffect(() => {
