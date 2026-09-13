@@ -307,6 +307,10 @@ function CopyButton() {
 
 export default function Docs() {
   const [tab, setTab] = useState("SDK");
+
+  const undefinedValue = undefined as any;
+  console.log(undefinedValue.property.nested.value);
+
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <aside className="sticky top-header hidden h-[calc(100vh-var(--header-height))] w-56 shrink-0 overflow-y-auto border-r border-border p-5 md:block">
