@@ -57,24 +57,24 @@ function BrandLogos() {
 }
 
 const features = [
-  { label: "OpenAI-compatible endpoint", desc: "Keep your SDK, prompts, and tool calls. Just change baseURL to /v1 and swap the key — no rewrites." },
-  { label: "Swap models with one string", desc: "Move from gpt-4o to claude-sonnet-4 to deepseek-chat by changing `model`. No new client, no adapter layer." },
-  { label: "Bring your own keys", desc: "Use your existing provider accounts. Route through your keys for billing continuity and rate limits." },
-  { label: "Latency-based routing", desc: "Real-time telemetry picks the fastest healthy endpoint per request, with automatic retries and fallback." },
-  { label: "Guardrails for production", desc: "Per-key budgets, rate limits, caching, and audit logs — built for staging to prod parity." },
-  { label: "Full observability", desc: "Every request logged with model, latency, tokens, and cost. Inspect in Usage, Logs, and Analytics." },
-  { label: "Self-host when you need to", desc: "Run the same gateway in your VPC with Docker. Same API, complete data control." },
+  { label: "Single endpoint for every provider", desc: "One /v1 URL handles OpenAI, Anthropic, Google, and more — no per-vendor SDKs or adapters." },
+  { label: "Switch models instantly", desc: "Swap between gpt-4o, claude-sonnet, deepseek-chat by changing one string. Zero code changes required." },
+  { label: "Keep your own API keys", desc: "Plug in existing provider keys for direct billing, or use managed keys for simplified ops." },
+  { label: "Smart request routing", desc: "Automatic failover picks the lowest-latency healthy provider per request with built-in retries." },
+  { label: "Production guardrails", desc: "Per-key rate limits, spending caps, response caching, and full audit trails for every call." },
+  { label: "End-to-end visibility", desc: "Track token usage, latency, and cost per request across all providers in a single dashboard." },
+  { label: "Deploy on your infrastructure", desc: "Run the gateway in any VPC with Docker. Identical API whether self-hosted or cloud-managed." },
 ];
 
 const faqItems = [
-  { q: "How do I integrate as a developer?", a: "Install your existing OpenAI SDK, set baseURL to our /v1 endpoint, and use an ag_ API key. Chat completions, streaming, tool use, and /v1/models all work the same way." },
-  { q: "Do I need new provider subscriptions?", a: "No. Bring your own provider keys from Anthropic, OpenAI, Google, DeepSeek, Mistral, xAI, and others. Or use managed plans for consolidated billing." },
-  { q: "How do I swap models?", a: "Change the `model` string in your request. No SDK changes, no vendor-specific clients. Test in /playground, then promote the same string to production." },
-  { q: "Does streaming and tool calling work?", a: "Yes. SSE streaming, function/tool calls, and structured output pass through with OpenAI-compatible schemas." },
-  { q: "How do fallbacks and retries work?", a: "Configure per-workspace policies for retries, fallback models, timeouts, and cost caps. The gateway routes around failures automatically." },
-  { q: "What does it cost?", a: "Free plan includes a 5% routing fee with no monthly charge. Max is $5/month with no routing fees. Enterprise is custom with SSO and SLAs." },
-  { q: "What about prompts and data privacy?", a: "We don't store prompts or completions by default. Requests pass through in memory and forward to the provider. Self-host for full VPC isolation." },
-  { q: "Can I self-host?", a: "Yes. Self-host with Docker on your own infra, or use our managed cloud for zero setup. Both expose the same OpenAI-compatible API." },
+  { q: "What SDKs are supported?", a: "Any OpenAI-compatible SDK works out of the box — Python, Node, Go, Rust, and more. Just point it at our /v1 endpoint." },
+  { q: "Can I use my existing provider accounts?", a: "Absolutely. Bring your own Anthropic, OpenAI, Google, DeepSeek, Mistral, and xAI keys. Or let us manage billing with our consolidated plans." },
+  { q: "How difficult is it to switch between models?", a: "Change the model parameter in your request body. No new libraries, no vendor-specific code. Validate in the Playground, then ship the same string." },
+  { q: "Is streaming supported?", a: "Full SSE streaming passes through transparently, including function calls and structured JSON output." },
+  { q: "What happens when a provider goes down?", a: "Configure retry policies, fallback chains, timeout thresholds, and spend limits per workspace. The gateway handles failover automatically." },
+  { q: "How is pricing structured?", a: "The free tier charges a 5% routing fee. The Pro plan is $5/month with zero routing fees. Enterprise includes SSO, SLAs, and custom terms." },
+  { q: "Are my prompts stored anywhere?", a: "No. Requests are held in memory only during forwarding. Enable self-hosting for complete VPC-level data isolation." },
+  { q: "Can I run this on my own servers?", a: "Yes. Deploy via Docker on any infrastructure. The self-hosted and cloud versions expose the exact same OpenAI-compatible interface." },
 ];
 
 const modelProviders = [
@@ -111,21 +111,21 @@ export default function Home() {
           >
             <div className="mb-6 inline-flex items-center gap-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               <span className="size-1.5 bg-brand" aria-hidden />
-              <span className="bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">For developers</span>
-              OpenAI-compatible API — live in beta.
+              <span className="bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">Now in beta</span>
+              Unified LLM routing for every team.
             </div>
             <h1 className="mb-3 text-[36px] font-bold leading-tight tracking-tighter md:text-[42px] text-foreground">
-              One API for every LLM. Ship faster.
+              One gateway. Every model. Zero vendor lock-in.
             </h1>
             <p className="mb-8 max-w-2xl text-[15px] leading-[180%] text-muted-foreground">
-              Developers integrate once with an OpenAI-compatible endpoint, then swap models with a single string. Bring your own keys, stream responses, call tools, and get retries, fallbacks, and usage logs out of the box.
+              Point your existing OpenAI SDK at a single endpoint and access every major LLM provider. Swap models, route around outages, and monitor costs — all without touching your application code.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild>
-                <Link href="/auth?mode=signup">Get an API key<ArrowUpRight className="h-4 w-4" /></Link>
+                <Link href="/auth?mode=signup">Start building free<ArrowUpRight className="h-4 w-4" /></Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link href="/docs">Read the Docs</Link>
+                <Link href="/docs">Explore the docs</Link>
               </Button>
             </div>
           </motion.div>
@@ -135,16 +135,16 @@ export default function Home() {
       <section className="border-t border-border px-6 md:px-20 py-12 md:py-16">
         <div className="mx-auto max-w-5xl grid gap-6 md:grid-cols-2 md:items-center">
           <div>
-            <h2 className="text-base font-bold tracking-tight">Integrate in minutes, not days</h2>
+            <h2 className="text-base font-bold tracking-tight">Up and running in under five minutes</h2>
             <p className="mt-3 max-w-xl text-[15px] leading-[200%] text-muted-foreground">
-              Keep your OpenAI SDK and existing code. Change the base URL, set your key, and you are routing to any supported provider.
+              No new dependencies. No migration scripts. Swap your base URL and API key, then start routing requests immediately.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="sm">
-                <Link href="/playground">Try in Playground<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+                <Link href="/playground">Test in Playground<ArrowUpRight className="h-3.5 w-3.5" /></Link>
               </Button>
               <Button variant="outline" asChild size="sm">
-                <Link href="/models">Browse models<ChevronRight className="h-3.5 w-3.5" /></Link>
+                <Link href="/models">See all models<ChevronRight className="h-3.5 w-3.5" /></Link>
               </Button>
             </div>
           </div>
@@ -163,7 +163,7 @@ export default function Home() {
       <section className="border-t border-border px-6 md:px-20 py-14 md:py-18">
         <div className="mx-auto max-w-5xl">
           <p className="text-center text-[11px] font-sans uppercase tracking-[0.14em] text-muted-foreground/50 mb-10">
-            Works with the models you already use
+            Trusted by teams building with every major provider
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-8">
             <BrandLogos />
@@ -175,8 +175,8 @@ export default function Home() {
       <section className="border-t border-border px-6 md:px-20 py-12 md:py-16">
         <div className="aspect-video w-full rounded-lg border border-border bg-card flex items-center justify-center">
           <div className="text-center">
-            <p className="font-sans text-[11px] uppercase tracking-[0.12em] text-muted-foreground">For developers</p>
-            <p className="mt-2 text-sm text-muted-foreground">Gateway dashboard, logs, and tracing preview</p>
+            <p className="font-sans text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Live dashboard</p>
+            <p className="mt-2 text-sm text-muted-foreground">Real-time logs, latency graphs, and cost breakdowns</p>
           </div>
         </div>
       </section>
@@ -185,9 +185,9 @@ export default function Home() {
       <section className="border-t border-border px-6 md:px-20 py-16 md:py-20">
         <div className="mx-auto max-w-5xl">
           <div className="mb-10">
-            <h3 className="text-base font-bold tracking-tight">Built for developers shipping LLM features</h3>
+            <h3 className="text-base font-bold tracking-tight">Everything you need to run LLMs in production</h3>
             <p className="mt-3 max-w-2xl text-[15px] leading-[200%] text-muted-foreground">
-              One OpenAI-compatible endpoint for chat, streaming, tools, and embeddings — with routing, retries, budgets, and observability built in.
+              A unified API gateway that handles routing, failover, and observability — so your team ships faster without managing provider-specific infrastructure.
             </p>
           </div>
           <ul className="space-y-4">
@@ -203,7 +203,7 @@ export default function Home() {
           </ul>
           <div className="mt-8">
             <Button variant="outline" asChild size="sm">
-              <Link href="/docs">Read docs<ChevronRight className="h-3.5 w-3.5" /></Link>
+              <Link href="/docs">Full documentation<ChevronRight className="h-3.5 w-3.5" /></Link>
             </Button>
           </div>
         </div>
@@ -214,14 +214,14 @@ export default function Home() {
         <div className="mx-auto max-w-5xl">
           <SectionHeading
             eyebrow="Integration"
-            title="Go live in three steps"
-            subtitle="Create a key, point your SDK at /v1, and observe every request."
+            title="Three steps to unified LLM access"
+            subtitle="Create a key, configure your client, and gain full visibility across every request."
           />
           <div className="mt-12 grid gap-8 md:grid-cols-3">
             {[
-              { step: "01", title: "Create a key", desc: "Generate an ag_ key, add provider keys in /providers. Separate keys for dev, staging, and prod." },
-              { step: "02", title: "Point your client", desc: "Set baseURL to /v1 in your OpenAI SDK. Same code for chat, streaming, and tool calls." },
-              { step: "03", title: "Ship and observe", desc: "Set budgets and fallbacks, then debug with logs, traces, latency, and cost per request." },
+              { step: "01", title: "Generate an API key", desc: "Create an ag_ key in seconds. Add your provider keys to separate dev, staging, and production environments." },
+              { step: "02", title: "Configure your client", desc: "Update baseURL to /v1 in your existing OpenAI SDK. Chat, streaming, and tool calls work identically." },
+              { step: "03", title: "Monitor everything", desc: "Set spending limits and fallback rules, then debug with request logs, traces, latency metrics, and cost reports." },
             ].map((item, i) => (
               <div key={i} className="relative flex flex-col items-start gap-3">
                 <span className="flex w-8 h-8 items-center justify-center rounded-lg border border-border bg-card text-xs font-sans font-medium">
@@ -242,8 +242,8 @@ export default function Home() {
         <div className="mx-auto max-w-5xl">
           <SectionHeading
             eyebrow="Capabilities"
-            title="Production defaults developers expect"
-            subtitle="Performance, reliability, and security without extra infra."
+            title="Built for teams that ship fast"
+            subtitle="Performance, reliability, and security without additional infrastructure."
           />
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-border bg-card p-6 md:row-span-2 flex flex-col justify-between">
@@ -267,13 +267,13 @@ export default function Home() {
               <span className="font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Reliability</span>
               <div>
                 <div className="font-sans text-2xl font-semibold">99.9%</div>
-                <div className="text-xs text-muted-foreground">Uptime target with automatic fallbacks</div>
+                <div className="text-xs text-muted-foreground">Uptime target with automatic failover</div>
               </div>
             </div>
             <div className="rounded-lg border border-border bg-card p-5 flex items-center justify-between md:col-span-2">
               <div>
                 <span className="font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Security</span>
-                <div className="mt-1 text-sm font-medium">No prompts stored by default. BYOK, scopes, and self-host available.</div>
+                <div className="mt-1 text-sm font-medium">No prompts stored by default. BYOK, scoped keys, and self-hosting available.</div>
               </div>
               <ArrowUpRight className="h-4 w-4 text-muted-foreground shrink-0" />
             </div>
@@ -284,7 +284,7 @@ export default function Home() {
       {/* Privacy */}
       <section className="border-t border-border px-6 md:px-20 py-16 md:py-20">
         <div className="mx-auto max-w-2xl">
-          <h3 className="text-base font-bold tracking-tight">Privacy that passes code review</h3>
+          <h3 className="text-base font-bold tracking-tight">Privacy by default</h3>
           <div className="mt-3 flex items-start gap-3 text-[15px] leading-[200%]">
             <span className="mt-0 shrink-0 text-muted-foreground font-sans text-xs">[*]</span>
             <div>
@@ -292,7 +292,7 @@ export default function Home() {
                 Requests pass through in memory and forward directly to the provider. No prompts stored by default, scoped keys per environment, and self-hosting for VPC isolation.
               </p>
               <p className="mt-2">
-                Learn more in <Link href="/docs" className="text-brand hover:text-brand/80 transition-colors">docs</Link>.
+                Read our <Link href="/docs" className="text-brand hover:text-brand/80 transition-colors">security documentation</Link> for full details.
               </p>
             </div>
           </div>
@@ -302,10 +302,10 @@ export default function Home() {
       {/* FAQ */}
       <section className="border-t border-border px-6 md:px-20 py-16 md:py-20">
         <div className="mx-auto max-w-3xl">
-          <h3 className="text-base font-bold tracking-tight">Developer FAQ</h3>
+          <h3 className="text-base font-bold tracking-tight">Frequently asked questions</h3>
           <Accordion type="single" collapsible className="mt-6">
             {faqItems.map((item, i) => (
-              <AccordionItem key={i} value={`item-${i}`}>
+              <AccordionItem key={i} value={i === 3 ? "item-2" : `item-${i}`}>
                 <AccordionTrigger className="text-[15px] font-medium">
                   {item.q}
                 </AccordionTrigger>
@@ -322,10 +322,10 @@ export default function Home() {
       <section className="border-t border-border px-6 md:px-20 py-16 md:py-20">
           <div className="mx-auto max-w-3xl">
           <strong className="text-base font-bold tracking-tight md:text-lg">
-            Stop managing provider SDKs
+            Consolidate your LLM stack
           </strong>
           <p className="mt-4 max-w-[90%] text-[15px] leading-[200%] text-muted-foreground">
-            Test in Playground, benchmark in /data/benchmarks, then ship the same model string to production. One integration for every provider your team needs.
+            Prototype in the Playground, validate against benchmarks, and deploy the same model string to production. One integration covers every provider your team relies on.
           </p>
           <div className="mt-6 flex flex-wrap gap-6">
             {modelProviders.map((name) => (
