@@ -71,7 +71,7 @@ export default function Providers() {
       if (!res.ok) throw new Error("Failed to toggle provider");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/providers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/models"] });
     },
   });
 

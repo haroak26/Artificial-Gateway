@@ -162,7 +162,7 @@ export default function ApiKeys() {
       queryClient.invalidateQueries({ queryKey: [`/api/workspaces/${activeWorkspaceId}/api-keys`] });
       queryClient.invalidateQueries({ queryKey: [`/api/workspaces/${activeWorkspaceId}/sdk-snippet`] });
       setShowNewKey(data.rawKey);
-      try { sessionStorage.setItem("ag_fresh_key", data.rawKey); } catch {}
+      try { sessionStorage.setItem("ag_fresh_key", data.rawKey.substring(0, 10)); } catch {}
       toast({ title: "API key created" });
     },
     onError: (err: Error) => {
