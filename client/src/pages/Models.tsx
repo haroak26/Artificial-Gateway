@@ -215,7 +215,7 @@ export default function Models() {
                         available
                       </div>
                       <Link
-                        href={`/models/${model.modelId}`}
+                        href={`/models/${model.id}`}
                         className="flex items-center gap-1 text-xs font-medium text-foreground transition-colors group-hover:text-primary"
                       >
                         Details

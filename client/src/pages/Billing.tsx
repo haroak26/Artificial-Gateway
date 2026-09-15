@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { CreditCard, DollarSign, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,6 +26,10 @@ export default function Billing() {
   const { user } = useAuth();
   const plan = user?.plan || "free";
   const planInfo = PLAN_LABELS[plan] || PLAN_LABELS.free;
+
+  useEffect(() => {
+    window.localStorage.setItem("ag.activeWorkspaceId", plan);
+  }, [plan]);
 
   const { data: usage } = useQuery<any>({
     queryKey: ["/api/me/plan"],
