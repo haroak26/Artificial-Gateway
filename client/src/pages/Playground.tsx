@@ -127,7 +127,7 @@ export default function Playground() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          model: selectedModel,
+          model: "gpt-4o-mini",
           messages: currentMessages.map((m) => ({ role: m.role, content: m.content })),
           stream: true,
         }),

@@ -176,7 +176,7 @@ export default function Pricing() {
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {tiers.filter((_, i) => i !== 1).map((tier, index) => {
+              {tiers.map((tier, index) => {
                 const Icon = tier.icon;
                 return (
                   <motion.div

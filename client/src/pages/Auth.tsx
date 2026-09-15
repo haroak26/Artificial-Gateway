@@ -82,7 +82,7 @@ export default function Auth() {
               </Button>
             ) : (
               <Button
-                onClick={() => setLocation("/")}
+                onClick={() => setLocation("/auth/register")}
                 className="w-full h-12 text-sm font-medium rounded-xl bg-brand hover:bg-brand/90 transition-all duration-200 shadow-lg shadow-brand/20"
               >
                 <Mail className="h-4 w-4 mr-2" />

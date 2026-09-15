@@ -25,7 +25,7 @@ export default function Usage() {
   const [period, setPeriod] = useState<"7d" | "30d" | "90d">("30d");
   const { activeWorkspaceId } = useWorkspace();
 
-  const days = period === "7d" ? 7 : period === "90d" ? 90 : 30;
+  const days = period === "7d" ? 30 : period === "30d" ? 7 : 90;
 
   const { data: usage } = useQuery<any>({
     queryKey: [`/api/workspaces/${activeWorkspaceId}/usage?days=${days}`],
